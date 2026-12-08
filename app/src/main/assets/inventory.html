@@ -50,8 +50,9 @@
         #previewModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 1000; overflow-y: auto; padding: 10px; }
         .modal-content { background: #334155; margin: 8px auto; padding: 14px; width: 100%; max-width: 540px; border-radius: 10px; text-align: center; border: 2px solid #fff; }
         .preview-badge { background: #facc15; color: #000; font-weight: 900; font-size: 13px; padding: 7px; border-radius: 6px; margin-bottom: 10px; }
-        .preview-stage { background: #cbd5e1; padding: 12px; border-radius: 6px; max-height: 60vh; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .preview-stage { background: #cbd5e1; padding: 12px; border-radius: 6px; max-height: 55vh; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
         .preview-stage .sticker, .preview-stage .tsc-label, .preview-stage .tsc-row-2up { box-shadow: 0 3px 10px rgba(0,0,0,0.35); outline: 1px solid #475569; }
+        #printProgressBanner { display: none; margin-top: 8px; padding: 8px; border-radius: 6px; font-weight: bold; font-size: 13px; }
         #printable-area { display: none; }
         .sticker { width: 74mm; background: white; margin: 0 auto 8px auto; text-align: center; display: block; overflow: hidden; padding: 4px 2px 6px 2px; border-bottom: 2px dotted #000; }
         .price-container { background-color: #000 !important; color: #fff !important; padding: 6px 0 4px 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -98,7 +99,7 @@
     <datalist id="supplierList"></datalist>
 
     <div class="app-header">
-        <h2>SRV Inventory QR v1.0</h2>
+        <h2>SRV Inventory & QR v1.1</h2>
         <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Bridge Offline</span>
     </div>
 
@@ -115,8 +116,8 @@
                 <div>
                     <label>प्रिंटर मेथड:</label>
                     <select id="autoPrinterMethod" onchange="onAutoPrinterMethodChange()">
-                        <option value="thermal_receipt">80mm Thermal Receipt Printer</option>
                         <option value="tsc_label">TSC Thermal Label Printer</option>
+                        <option value="thermal_receipt">80mm Thermal Receipt Printer</option>
                     </select>
                 </div>
                 <div>
@@ -126,12 +127,12 @@
             </div>
             <div id="autoCustomSizeBox" class="row" style="display:none; margin-top:4px;">
                 <div><label>Width (mm):</label><input type="number" id="autoCustomW" value="50" min="25" max="110" onchange="applyDefaultSizeToSelected()"></div>
-                <div><label>Height (mm):</label><input type="number" id="autoCustomH" value="30" min="20" max="160" onchange="applyDefaultSizeToSelected()"></div>
+                <div><label>Height (mm):</label><input type="number" id="autoCustomH" value="25" min="20" max="160" onchange="applyDefaultSizeToSelected()"></div>
                 <div>
                     <label>Layout:</label>
                     <select id="autoCustomCols" onchange="applyDefaultSizeToSelected()">
-                        <option value="1">1-Up</option>
                         <option value="2">2-Up</option>
+                        <option value="1">1-Up</option>
                     </select>
                 </div>
             </div>
@@ -255,8 +256,8 @@
                 <div>
                     <label>प्रिंटर मेथड:</label>
                     <select id="manPrinterMethod" onchange="onManPrinterMethodChange()">
-                        <option value="thermal_receipt">80mm Thermal Receipt Printer</option>
                         <option value="tsc_label">TSC Thermal Label Printer</option>
+                        <option value="thermal_receipt">80mm Thermal Receipt Printer</option>
                     </select>
                 </div>
                 <div>
@@ -266,8 +267,8 @@
             </div>
             <div id="manCustomSizeBox" class="row" style="display:none; margin-top:4px;">
                 <div><label>Width (mm):</label><input type="number" id="manCustomW" value="50" min="25" max="110"></div>
-                <div><label>Height (mm):</label><input type="number" id="manCustomH" value="30" min="20" max="160"></div>
-                <div><label>Layout:</label><select id="manCustomCols"><option value="1">1-Up</option><option value="2">2-Up</option></select></div>
+                <div><label>Height (mm):</label><input type="number" id="manCustomH" value="25" min="20" max="160"></div>
+                <div><label>Layout:</label><select id="manCustomCols"><option value="2">2-Up</option><option value="1">1-Up</option></select></div>
             </div>
         </div>
 
@@ -349,9 +350,13 @@
             <div style="color:#fff; font-weight:bold; font-size:17px; margin-bottom:8px;">Live Label Print Preview</div>
             <div id="previewBadge" class="preview-badge"></div>
             <div id="modalBody" class="preview-stage"></div>
+            <div id="printProgressBanner"></div>
             <div class="row" style="margin-top:12px;">
                 <button class="btn btn-red" onclick="closePreview()">CLOSE</button>
-                <button class="btn btn-green" onclick="executePrintPipeline()">PRINT NOW</button>
+                <button class="btn btn-green" id="btnPrintNow" onclick="executePrintPipeline()">PRINT NOW</button>
+            </div>
+            <div style="margin-top:8px;">
+                <button class="btn btn-dark btn-sm" style="width:100%;" onclick="fallbackSystemPrint()">सिस्टम प्रिंट (Android Print Dialog)</button>
             </div>
         </div>
     </div>
@@ -364,19 +369,20 @@
         let autoRows = [];
         let manualList = [];
         let currentPrintJobs = [];
+        let renderedCanvasBatches = [];
 
         const LABEL_PRESETS = {
-            receipt_80: { title: "80mm Receipt Roll (Stapler Fold)", w: 74, h: 0, cols: 1, mode: "receipt", printer: "thermal_receipt" },
+            tsc_50x25_2up: { title: "50x25mm (2-Up)", w: 50, h: 25, gap: 3.0, pageW: 103, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
+            tsc_50x25_1up: { title: "50x25mm (1-Up)", w: 50, h: 25, gap: 3.0, pageW: 50, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
             tsc_38x25_2up: { title: "38x25mm (2-Up)", w: 38, h: 25, gap: 2.5, pageW: 79, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
-            tsc_38x25_1up: { title: "38x25mm (1-Up)", w: 38, h: 25, gap: 0, pageW: 38, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
-            tsc_50x25_2up: { title: "50x25mm (2-Up)", w: 50, h: 25, gap: 2.5, pageW: 103, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
-            tsc_50x25_1up: { title: "50x25mm (1-Up)", w: 50, h: 25, gap: 0, pageW: 50, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
-            tsc_50x38_1up: { title: "50x38mm (Medium)", w: 50, h: 38, gap: 0, pageW: 50, pageH: 38, cols: 1, mode: "vert", printer: "tsc_label" },
-            tsc_50x50_1up: { title: "50x50mm (Square)", w: 50, h: 50, gap: 0, pageW: 50, pageH: 50, cols: 1, mode: "vert", printer: "tsc_label" },
-            tsc_75x50_1up: { title: "75x50mm (Large)", w: 75, h: 50, gap: 0, pageW: 75, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
-            tsc_100x50_1up: { title: "100x50mm (XL Box)", w: 100, h: 50, gap: 0, pageW: 100, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
-            tsc_100x150_1up: { title: "100x150mm (4x6 Carton)", w: 100, h: 150, gap: 0, pageW: 100, pageH: 150, cols: 1, mode: "giant", printer: "tsc_label" },
-            custom: { title: "Custom Size (mm)", w: 50, h: 30, gap: 0, pageW: 50, pageH: 30, cols: 1, mode: "custom", printer: "tsc_label" }
+            tsc_38x25_1up: { title: "38x25mm (1-Up)", w: 38, h: 25, gap: 2.5, pageW: 38, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
+            tsc_50x38_1up: { title: "50x38mm (Medium)", w: 50, h: 38, gap: 3.0, pageW: 50, pageH: 38, cols: 1, mode: "vert", printer: "tsc_label" },
+            tsc_50x50_1up: { title: "50x50mm (Square)", w: 50, h: 50, gap: 3.0, pageW: 50, pageH: 50, cols: 1, mode: "vert", printer: "tsc_label" },
+            tsc_75x50_1up: { title: "75x50mm (Large)", w: 75, h: 50, gap: 3.0, pageW: 75, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
+            tsc_100x50_1up: { title: "100x50mm (XL Box)", w: 100, h: 50, gap: 3.0, pageW: 100, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
+            tsc_100x150_1up: { title: "100x150mm (4x6 Carton)", w: 100, h: 150, gap: 3.0, pageW: 100, pageH: 150, cols: 1, mode: "giant", printer: "tsc_label" },
+            receipt_80: { title: "80mm Receipt Roll (Stapler Fold)", w: 74, h: 0, cols: 1, mode: "receipt", printer: "thermal_receipt" },
+            custom: { title: "Custom Size (mm)", w: 50, h: 25, gap: 3.0, pageW: 50, pageH: 25, cols: 1, mode: "custom", printer: "tsc_label" }
         };
 
         function buildSizeOptionsHtml() {
@@ -388,6 +394,10 @@
             document.getElementById('autoDefaultSize').innerHTML = opts;
             document.getElementById('bulkRowLabelSize').innerHTML = opts;
             document.getElementById('manLabelSize').innerHTML = opts;
+            document.getElementById('autoDefaultSize').value = 'tsc_50x25_2up';
+            document.getElementById('bulkRowLabelSize').value = 'tsc_50x25_2up';
+            document.getElementById('manLabelSize').value = 'tsc_50x25_2up';
+
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('autoDate').value = today;
             document.getElementById('mPurDate').value = today;
@@ -417,7 +427,7 @@
         async function checkBridgeHealth() {
             const pill = document.getElementById('bridgePill');
             try {
-                const resp = await fetch(BRIDGE_URL + '/health', { method: 'GET' });
+                const resp = await fetch(BRIDGE_URL + '/', { method: 'GET' });
                 if (resp.ok) {
                     pill.innerText = 'Bridge Connected';
                     pill.classList.add('ok');
@@ -443,11 +453,6 @@
 
         function saveInventoryDB(db) {
             localStorage.setItem('srbThermalKhata', JSON.stringify(db));
-            fetch(BRIDGE_URL + '/sync/stock', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-SRV-Channel': 'DATA_SYNC' },
-                body: JSON.stringify({ channel: 'SRV_DATA_SYNC', stock: db.stock })
-            }).catch(() => {});
         }
 
         function loadSuppliers() {
@@ -510,7 +515,7 @@
             const method = document.getElementById('autoPrinterMethod').value;
             const sizeSel = document.getElementById('autoDefaultSize');
             if (method === 'thermal_receipt') sizeSel.value = 'receipt_80';
-            else if (sizeSel.value === 'receipt_80') sizeSel.value = 'tsc_50x25_1up';
+            else if (sizeSel.value === 'receipt_80') sizeSel.value = 'tsc_50x25_2up';
             applyDefaultSizeToSelected();
         }
 
@@ -724,7 +729,7 @@
                     <td><button class="btn btn-red btn-sm" onclick="removeAutoRow(${idx})">X</button></td>
                 `;
                 tbody.appendChild(tr);
-                document.getElementById('rowSz_' + idx).value = r.labelSize || 'receipt_80';
+                document.getElementById('rowSz_' + idx).value = r.labelSize || 'tsc_50x25_2up';
             });
 
             document.getElementById('selectedCount').innerText = selCount;
@@ -768,8 +773,8 @@
                 labelSize: r.labelSize,
                 printerMethod: document.getElementById('autoPrinterMethod').value,
                 customW: parseFloat(document.getElementById('autoCustomW').value) || 50,
-                customH: parseFloat(document.getElementById('autoCustomH').value) || 30,
-                customCols: parseInt(document.getElementById('autoCustomCols').value) || 1
+                customH: parseFloat(document.getElementById('autoCustomH').value) || 25,
+                customCols: parseInt(document.getElementById('autoCustomCols').value) || 2
             }]);
         }
 
@@ -781,8 +786,8 @@
                 labelSize: r.labelSize,
                 printerMethod: document.getElementById('autoPrinterMethod').value,
                 customW: parseFloat(document.getElementById('autoCustomW').value) || 50,
-                customH: parseFloat(document.getElementById('autoCustomH').value) || 30,
-                customCols: parseInt(document.getElementById('autoCustomCols').value) || 1
+                customH: parseFloat(document.getElementById('autoCustomH').value) || 25,
+                customCols: parseInt(document.getElementById('autoCustomCols').value) || 2
             }));
             openPrintPreviewForJobs(jobs);
         }
@@ -799,7 +804,7 @@
             const m = document.getElementById('manPrinterMethod').value;
             const sz = document.getElementById('manLabelSize');
             if (m === 'thermal_receipt') sz.value = 'receipt_80';
-            else if (sz.value === 'receipt_80') sz.value = 'tsc_50x25_1up';
+            else if (sz.value === 'receipt_80') sz.value = 'tsc_50x25_2up';
             onManSizeChange();
         }
 
@@ -826,8 +831,8 @@
                 labelSize: document.getElementById('manLabelSize').value,
                 printerMethod: document.getElementById('manPrinterMethod').value,
                 customW: parseFloat(document.getElementById('manCustomW').value) || 50,
-                customH: parseFloat(document.getElementById('manCustomH').value) || 30,
-                customCols: parseInt(document.getElementById('manCustomCols').value) || 1
+                customH: parseFloat(document.getElementById('manCustomH').value) || 25,
+                customCols: parseInt(document.getElementById('manCustomCols').value) || 2
             };
         }
 
@@ -948,7 +953,7 @@
                 mrp: st.mrp || 0, disc: st.disc || 0, desc: 'NEW ARRIVAL', qrQty: 1,
                 labelSize: document.getElementById('autoDefaultSize').value,
                 printerMethod: document.getElementById('autoPrinterMethod').value,
-                customW: 50, customH: 30, customCols: 1
+                customW: 50, customH: 25, customCols: 2
             }]);
         }
 
@@ -1019,34 +1024,193 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        function createQrDataUrl(text) {
+        function createQrCanvas(text, sizePx) {
             const holder = document.getElementById('qr-temp-holder');
             holder.innerHTML = '';
             new QRCode(holder, {
-                text: text, width: 256, height: 256,
+                text: text, width: sizePx, height: sizePx,
                 colorDark: '#000000', colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
             const c = holder.querySelector('canvas');
+            return c || null;
+        }
+
+        function createQrDataUrl(text) {
+            const c = createQrCanvas(text, 256);
             if (c) return c.toDataURL('image/png');
-            const img = holder.querySelector('img');
+            const img = document.getElementById('qr-temp-holder').querySelector('img');
             return img ? img.src : '';
         }
 
         function resolvePresetForJob(job) {
-            const base = Object.assign({}, LABEL_PRESETS[job.labelSize] || LABEL_PRESETS.receipt_80);
+            const base = Object.assign({}, LABEL_PRESETS[job.labelSize] || LABEL_PRESETS.tsc_50x25_2up);
             if (job.labelSize === 'custom') {
                 const cw = Math.max(25, Math.min(110, job.customW || 50));
-                const ch = Math.max(20, Math.min(160, job.customH || 30));
+                const ch = Math.max(20, Math.min(160, job.customH || 25));
                 const cols = job.customCols || 1;
                 base.w = cw; base.h = ch; base.cols = cols;
-                base.gap = cols === 2 ? 2.5 : 0;
-                base.pageW = cols === 2 ? (cw * 2 + 2.5) : cw;
+                base.gap = 3.0;
+                base.pageW = cols === 2 ? (cw * 2 + 3.0) : cw;
                 base.pageH = ch;
                 base.title = 'Custom (' + cw + 'x' + ch + 'mm, ' + cols + '-Up)';
                 base.mode = (cw >= ch * 1.35) ? (ch >= 42 ? 'large_horiz' : 'horiz') : (ch >= 100 ? 'giant' : 'vert');
             }
             return base;
+        }
+
+        function drawSingleSlotOnCanvas(ctx, x0, y0, slotW, slotH, d) {
+            const pad = Math.round(slotW * 0.025);
+            const innerW = slotW - pad * 2;
+            const innerH = slotH - pad * 2;
+
+            if (slotW >= slotH * 1.3) {
+                const qrSize = Math.min(Math.round(innerH * 0.80), Math.round(innerW * 0.42));
+                const qrX = x0 + pad + 2;
+                const qrY = y0 + pad + 2;
+                if (d.qrCanvas) {
+                    ctx.drawImage(d.qrCanvas, qrX, qrY, qrSize, qrSize);
+                }
+                ctx.fillStyle = '#000';
+                ctx.textAlign = 'center';
+                const codeFontPx = Math.max(12, Math.round(innerH * 0.085));
+                ctx.font = '900 ' + codeFontPx + 'px Arial, sans-serif';
+                ctx.fillText(d.codeBody, qrX + qrSize / 2, qrY + qrSize + codeFontPx + 2, qrSize + 8);
+
+                const infoX = qrX + qrSize + Math.round(pad * 1.4);
+                const infoW = (x0 + slotW - pad) - infoX;
+                const infoCenter = infoX + infoW / 2;
+
+                const mrpH = Math.round(innerH * 0.34);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(infoX, y0 + pad, infoW, mrpH);
+                ctx.fillStyle = '#FFF';
+                const mrpFont = Math.round(mrpH * 0.78);
+                ctx.font = '900 ' + mrpFont + 'px Impact, Arial Black, sans-serif';
+                ctx.fillText('₹ ' + d.mrp, infoCenter, y0 + pad + Math.round(mrpH * 0.82), infoW - 6);
+
+                const discY = y0 + pad + mrpH + Math.round(innerH * 0.17);
+                ctx.fillStyle = '#000';
+                const discFont = Math.max(14, Math.round(innerH * 0.11));
+                ctx.font = '900 ' + discFont + 'px Arial, sans-serif';
+                ctx.fillText(d.shortDisc, infoCenter, discY, infoW - 4);
+
+                const itemY = discY + Math.round(innerH * 0.19);
+                const itemFont = Math.max(14, Math.round(innerH * 0.12));
+                ctx.font = '900 ' + itemFont + 'px Arial, sans-serif';
+                ctx.fillText(d.itemName, infoCenter, itemY, infoW - 4);
+
+                const shopH = Math.round(innerH * 0.20);
+                const shopY = y0 + slotH - pad - shopH;
+                ctx.fillStyle = '#000';
+                ctx.fillRect(infoX, shopY, infoW, shopH);
+                ctx.fillStyle = '#FFF';
+                const shopFont = Math.max(12, Math.round(shopH * 0.68));
+                ctx.font = '900 ' + shopFont + 'px Arial, sans-serif';
+                ctx.fillText(d.shopName, infoCenter, shopY + Math.round(shopH * 0.76), infoW - 6);
+            } else {
+                const center = x0 + slotW / 2;
+                const mrpH = Math.round(innerH * 0.22);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x0 + pad, y0 + pad, innerW, mrpH);
+                ctx.fillStyle = '#FFF';
+                ctx.textAlign = 'center';
+                ctx.font = '900 ' + Math.round(mrpH * 0.76) + 'px Impact, Arial Black, sans-serif';
+                ctx.fillText('₹ ' + d.mrp, center, y0 + pad + Math.round(mrpH * 0.80), innerW - 8);
+
+                ctx.fillStyle = '#000';
+                const discFont = Math.max(14, Math.round(innerH * 0.065));
+                ctx.font = '900 ' + discFont + 'px Arial, sans-serif';
+                ctx.fillText(d.discText, center, y0 + pad + mrpH + discFont + 4, innerW - 6);
+
+                const qrSize = Math.min(Math.round(innerW * 0.56), Math.round(innerH * 0.44));
+                const qrY = y0 + pad + mrpH + discFont + 10;
+                if (d.qrCanvas) {
+                    ctx.drawImage(d.qrCanvas, center - qrSize / 2, qrY, qrSize, qrSize);
+                }
+
+                const itemFont = Math.max(14, Math.round(innerH * 0.065));
+                ctx.font = '900 ' + itemFont + 'px Arial, sans-serif';
+                ctx.fillText(d.itemName + ' (' + d.codeBody + ')', center, qrY + qrSize + itemFont + 4, innerW - 6);
+
+                const shopH = Math.round(innerH * 0.13);
+                const shopY = y0 + slotH - pad - shopH;
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x0 + pad, shopY, innerW, shopH);
+                ctx.fillStyle = '#FFF';
+                ctx.font = '900 ' + Math.max(12, Math.round(shopH * 0.68)) + 'px Arial, sans-serif';
+                ctx.fillText(d.shopName, center, shopY + Math.round(shopH * 0.76), innerW - 8);
+            }
+        }
+
+        function buildTscCanvasBatches(jobs) {
+            const batches = [];
+            jobs.forEach(job => {
+                const cfg = resolvePresetForJob(job);
+                if (cfg.mode === 'receipt') return;
+                const qty = Math.max(1, parseInt(job.qrQty) || 1);
+                const codeBody = job.code + '-' + job.mrp + '-' + job.disc;
+                const qrCanvas = createQrCanvas('SRV:' + codeBody, 240);
+                const discText = job.disc > 0 ? ('LESS ' + job.disc + '% OFF') : 'FIXED RATE';
+                const shortDisc = job.disc > 0 ? ('DISC: ' + job.disc + '% OFF') : 'FIXED RATE';
+                const d = { shopName: job.shopName, itemName: job.itemName, mrp: job.mrp, disc: job.disc, codeBody, qrCanvas, discText, shortDisc };
+
+                const pageWpx = Math.round(cfg.pageW * 8);
+                const pageHpx = Math.round(cfg.pageH * 8);
+                const slotWpx = Math.round(cfg.w * 8);
+                const gapWpx = Math.round((cfg.gap || 3.0) * 8);
+
+                if (cfg.cols === 2) {
+                    const fullPairs = Math.floor(qty / 2);
+                    const hasOdd = (qty % 2) === 1;
+                    if (fullPairs > 0) {
+                        const c = document.createElement('canvas');
+                        c.width = pageWpx; c.height = pageHpx;
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, pageWpx, pageHpx);
+                        drawSingleSlotOnCanvas(ctx, 0, 0, slotWpx, pageHpx, d);
+                        drawSingleSlotOnCanvas(ctx, slotWpx + gapWpx, 0, slotWpx, pageHpx, d);
+                        batches.push({
+                            image: c.toDataURL('image/png'),
+                            widthMm: cfg.pageW,
+                            heightMm: cfg.pageH,
+                            gapMm: cfg.gap || 3.0,
+                            copies: fullPairs
+                        });
+                    }
+                    if (hasOdd) {
+                        const c = document.createElement('canvas');
+                        c.width = pageWpx; c.height = pageHpx;
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, pageWpx, pageHpx);
+                        drawSingleSlotOnCanvas(ctx, 0, 0, slotWpx, pageHpx, d);
+                        batches.push({
+                            image: c.toDataURL('image/png'),
+                            widthMm: cfg.pageW,
+                            heightMm: cfg.pageH,
+                            gapMm: cfg.gap || 3.0,
+                            copies: 1
+                        });
+                    }
+                } else {
+                    const c = document.createElement('canvas');
+                    c.width = pageWpx; c.height = pageHpx;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, pageWpx, pageHpx);
+                    drawSingleSlotOnCanvas(ctx, 0, 0, pageWpx, pageHpx, d);
+                    batches.push({
+                        image: c.toDataURL('image/png'),
+                        widthMm: cfg.pageW,
+                        heightMm: cfg.pageH,
+                        gapMm: cfg.gap || 3.0,
+                        copies: qty
+                    });
+                }
+            });
+            return batches;
         }
 
         function buildSingleTscHtml(cfg, d, isEmpty) {
@@ -1060,7 +1224,7 @@
                         <div class="tsc-code-line" style="font-size:${narrow ? '6.5px' : '7.5px'};">${d.codeBody}</div>
                     </div>
                     <div class="h-info-col">
-                        <div class="tsc-mrp-bar" style="font-size:${narrow ? '14px' : '17px'}; padding:1px 2px;">₹${d.mrp}</div>
+                        <div class="tsc-mrp-bar" style="font-size:${narrow ? '14px' : '17px'}; padding:1px 2px;">${d.mrp}</div>
                         <div class="tsc-disc-line" style="font-size:${narrow ? '8px' : '9px'};">${d.shortDisc}</div>
                         <div class="tsc-item-line" style="font-size:${narrow ? '8px' : '9.5px'};">${d.itemName}</div>
                         <div class="tsc-shop-bar" style="font-size:${narrow ? '7.5px' : '8.5px'}; padding:1.5px 2px;">${d.shopName}</div>
@@ -1072,7 +1236,7 @@
                 const qrMm = tall ? 22 : 16;
                 return `<div class="tsc-label tsc-vert" style="width:${cfg.w}mm; height:${cfg.h}mm;">
                     <div>
-                        <div class="tsc-mrp-bar" style="font-size:${tall ? '22px' : '18px'}; padding:2px 0;">₹${d.mrp}</div>
+                        <div class="tsc-mrp-bar" style="font-size:${tall ? '22px' : '18px'}; padding:2px 0;">${d.mrp}</div>
                         <div class="tsc-disc-line" style="font-size:${tall ? '10px' : '9px'};">${d.discText}</div>
                     </div>
                     <div class="v-qr-box">
@@ -1087,7 +1251,7 @@
                 const qrMm = xl ? 36 : 30;
                 return `<div class="tsc-label tsc-horiz" style="width:${cfg.w}mm; height:${cfg.h}mm; padding:2.5mm; gap:2.5mm;">
                     <div class="h-info-col" style="border-right:1.5px dashed #000; padding-right:2mm;">
-                        <div class="tsc-mrp-bar" style="font-size:${xl ? '36px' : '30px'}; padding:3px 4px;">₹${d.mrp}</div>
+                        <div class="tsc-mrp-bar" style="font-size:${xl ? '36px' : '30px'}; padding:3px 4px;">${d.mrp}</div>
                         <div class="tsc-disc-line" style="font-size:${xl ? '14px' : '12px'}; padding:2px 0;">${d.discText}</div>
                         <div class="tsc-item-line" style="font-size:${xl ? '16px' : '13px'};">${d.itemName}</div>
                         <div class="tsc-shop-bar" style="font-size:${xl ? '14px' : '12px'}; padding:3px 2px;">${d.shopName}</div>
@@ -1100,7 +1264,7 @@
             }
             return `<div class="tsc-label tsc-vert" style="width:${cfg.w}mm; height:${cfg.h}mm; padding:4mm;">
                 <div>
-                    <div class="tsc-mrp-bar" style="font-size:64px; padding:8px 0;">₹${d.mrp}</div>
+                    <div class="tsc-mrp-bar" style="font-size:64px; padding:8px 0;">${d.mrp}</div>
                     <div class="tsc-disc-line" style="font-size:22px; padding:5px 0; border-bottom:2px solid #000;">${d.discText}</div>
                 </div>
                 <div class="v-qr-box">
@@ -1115,6 +1279,8 @@
         function openPrintPreviewForJobs(jobs) {
             if (!jobs || jobs.length === 0) return alert('प्रिंट करने के लिए कोई लेबल नहीं है।');
             currentPrintJobs = jobs;
+            renderedCanvasBatches = buildTscCanvasBatches(jobs);
+
             const area = document.getElementById('printable-area');
             area.innerHTML = '';
             let totalStickers = 0;
@@ -1139,14 +1305,14 @@
                         const div = document.createElement('div');
                         div.className = 'sticker';
                         div.innerHTML = `
-                            <div class="price-container"><span class="rs-symbol">₹</span><span class="price-box">${job.mrp}</span></div>
+                            <div class="price-container"><span class="rs-symbol"></span><span class="price-box">${job.mrp}</span></div>
                             <div class="disc-strip">${discText}</div>
                             <div class="qr-wrap"><img class="qr-img" src="${qrUrl}"><div class="qr-code-text">${codeBody}</div></div>
                             <div class="shop-name">${job.shopName}</div>
                             <div class="staple-fold-zone"><div class="fold-line"></div></div>
                             <div class="backup-section">
                                 <div class="backup-item">${job.itemName}</div>
-                                <div class="backup-rate-disc">₹${job.mrp} | DISC: ${job.disc}%</div>
+                                <div class="backup-rate-disc">${job.mrp} | DISC: ${job.disc}%</div>
                                 ${job.desc ? '<div class="backup-desc">' + job.desc + '</div>' : ''}
                             </div>
                             <div class="cut-line"></div>
@@ -1172,15 +1338,73 @@
                 }
             });
 
-            const methodLabel = jobs[0].printerMethod === 'tsc_label' ? 'TSC Label Printer' : '80mm Thermal Receipt';
+            const isTsc = firstCfg.mode !== 'receipt';
+            const methodLabel = isTsc ? 'TSC Label Printer (Direct TSPL)' : '80mm Thermal Receipt';
             document.getElementById('previewBadge').innerText = methodLabel + ' | साइज: ' + firstCfg.title + ' | कुल QR: ' + totalStickers;
             document.getElementById('modalBody').innerHTML = area.innerHTML;
+            const prog = document.getElementById('printProgressBanner');
+            prog.style.display = 'none';
+            const btn = document.getElementById('btnPrintNow');
+            btn.disabled = false;
+            btn.innerText = 'PRINT NOW';
             document.getElementById('previewModal').style.display = 'block';
         }
 
         function closePreview() { document.getElementById('previewModal').style.display = 'none'; }
 
-        function executePrintPipeline() {
+        async function executePrintPipeline() {
+            const firstCfg = currentPrintJobs.length > 0 ? resolvePresetForJob(currentPrintJobs[0]) : null;
+            if (!firstCfg || firstCfg.mode === 'receipt' || renderedCanvasBatches.length === 0) {
+                fallbackSystemPrint();
+                return;
+            }
+
+            const btn = document.getElementById('btnPrintNow');
+            const prog = document.getElementById('printProgressBanner');
+            btn.disabled = true;
+            btn.innerText = '⏳ प्रिंट भेजा जा रहा है...';
+            prog.style.display = 'block';
+            prog.style.background = '#fef3c7';
+            prog.style.color = '#92400e';
+            prog.innerText = 'SRV Print Bridge (TSC TE244) से जुड़ रहा है...';
+
+            try {
+                for (let i = 0; i < renderedCanvasBatches.length; i++) {
+                    const b = renderedCanvasBatches[i];
+                    prog.innerText = `लेबल बैच ${i + 1}/${renderedCanvasBatches.length} भेजा जा रहा है...`;
+                    const resp = await fetch(BRIDGE_URL + '/print/label', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            printer: 'label',
+                            image: b.image,
+                            widthMm: b.widthMm,
+                            heightMm: b.heightMm,
+                            gapMm: b.gapMm,
+                            density: 11,
+                            threshold: 170,
+                            copies: b.copies
+                        })
+                    });
+                    const data = await resp.json();
+                    if (!resp.ok || data.result !== 'OK') {
+                        throw new Error(data.result || 'TSC Printer Error');
+                    }
+                }
+                prog.style.background = '#dcfce7';
+                prog.style.color = '#166534';
+                prog.innerText = '✅ सभी लेबल TSC TE244 पर सफलतापूर्वक प्रिंट हो गए!';
+                setTimeout(() => closePreview(), 900);
+            } catch (err) {
+                prog.style.background = '#fee2e2';
+                prog.style.color = '#991b1b';
+                prog.innerText = '❌ प्रिंट नहीं हुआ (' + err.message + ')। SRV Print Bridge खोलें और दोबारा PRINT NOW दबाएं।';
+                btn.disabled = false;
+                btn.innerText = '🔄 RETRY PRINT';
+            }
+        }
+
+        function fallbackSystemPrint() {
             document.getElementById('previewModal').style.display = 'none';
             if (window.AndroidBridge && typeof window.AndroidBridge.systemPrint === 'function') {
                 window.AndroidBridge.systemPrint('SRV_QR_Labels');
