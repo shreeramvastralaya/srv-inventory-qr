@@ -24,9 +24,10 @@
         label { font-size: 12px; font-weight: bold; color: #334155; display: block; margin-top: 6px; }
         .row { display: flex; gap: 8px; align-items: center; }
         .row > * { flex: 1; }
-        .btn { padding: 11px 12px; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; color: #fff; cursor: pointer; text-align: center; }
+        .btn { padding: 12px 10px; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; color: #fff; cursor: pointer; text-align: center; }
         .btn-blue { background: #2563eb; }
         .btn-green { background: #16a34a; }
+        .btn-teal { background: #0d9488; }
         .btn-orange { background: #d97706; }
         .btn-purple { background: #7c3aed; }
         .btn-red { background: #dc2626; }
@@ -38,7 +39,7 @@
         .printer-banner { background: #fef3c7; border: 2px solid #d97706; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
         .bulk-bar { background: #e0f2fe; border: 2px solid #0284c7; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
         .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 6px; }
-        table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 760px; }
+        table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 820px; }
         table.data-table th { background: #0f172a; color: #fff; padding: 7px 4px; text-align: center; }
         table.data-table td { border-bottom: 1px solid #e2e8f0; padding: 5px 3px; text-align: center; vertical-align: middle; }
         table.data-table input, table.data-table select { padding: 5px 4px; font-size: 12px; margin: 0; border-width: 1.5px; text-align: center; }
@@ -47,6 +48,8 @@
         .stat-box { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 6px; padding: 8px; text-align: center; }
         .stat-val { font-size: 18px; font-weight: 900; color: #0f172a; }
         .stat-lbl { font-size: 11px; font-weight: bold; color: #475569; }
+        .toast-banner { display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #15803d; color: #fff; padding: 12px 18px; border-radius: 8px; font-weight: bold; font-size: 14px; z-index: 2500; box-shadow: 0 4px 15px rgba(0,0,0,0.4); text-align: center; max-width: 92%; }
+        .qr-chk-box { background: #fef9c3; border: 2px solid #ca8a04; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
 
         /* --- CLEAR SCROLLABLE PREVIEW MODAL --- */
         #previewModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 1000; overflow-y: auto; padding: 8px; }
@@ -92,7 +95,7 @@
         .tsc-vert { flex-direction: column; align-items: stretch; justify-content: space-between; padding: 1.5mm; }
         .tsc-vert .v-qr-box { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; }
         @media print {
-            .app-header, .nav-tabs, .tab-page, #previewModal { display: none !important; }
+            .app-header, .nav-tabs, .tab-page, #previewModal, .toast-banner { display: none !important; }
             body, html { background: white; margin: 0; padding: 0; }
             #printable-area { display: block !important; margin: 0; padding: 0; }
             .sticker { page-break-after: always; page-break-inside: avoid; border-bottom: none; margin: 0 auto; }
@@ -104,9 +107,10 @@
 </head>
 <body>
     <datalist id="supplierList"></datalist>
+    <div id="toastBanner" class="toast-banner"></div>
 
     <div class="app-header">
-        <h2>SRV Inventory & QR v1.2</h2>
+        <h2>SRV Inventory & QR v1.4</h2>
         <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Bridge Offline</span>
     </div>
 
@@ -182,21 +186,15 @@
                 <div><label>बिल नंबर:</label><input id="autoBillNo" placeholder="Bill No."></div>
                 <div><label>तारीख:</label><input id="autoDate" type="date"></div>
             </div>
-            <div style="margin-top:8px; background:#f1f5f9; padding:8px; border-radius:6px;">
-                <label style="margin:0; font-size:14px; cursor:pointer;">
-                    <input type="checkbox" id="autoUpdateInvChk" checked style="width:20px; height:20px; vertical-align:middle;">
-                    Update Inventory (टिक होने पर ही स्टॉक बढ़ेगा, वरना सिर्फ़ QR प्रिंट होगा)
-                </label>
-            </div>
         </div>
 
         <div class="card bulk-bar">
             <div class="row" style="margin-bottom:6px;">
                 <label style="margin:0; font-size:14px; color:#0369a1; cursor:pointer;">
-                    <input type="checkbox" id="selectAllRows" checked onchange="toggleSelectAllRows()" style="width:20px; height:20px; vertical-align:middle;">
-                    Select All (<span id="selectedCount">0</span> चुने गए)
+                    <input type="checkbox" id="selectAllWantQr" checked onchange="toggleAllWantPrintQr()" style="width:20px; height:20px; vertical-align:middle;">
+                    Want to Print QR All (<span id="wantQrCount">0</span> आइटम)
                 </label>
-                <button class="btn btn-red btn-sm" style="max-width:110px;" onclick="clearAutoRows()">Clear All</button>
+                <button class="btn btn-red btn-sm" style="max-width:95px;" onclick="clearAutoRows()">Clear All</button>
             </div>
             <div class="row">
                 <div>
@@ -215,7 +213,7 @@
                 </div>
             </div>
             <div style="margin-top:6px;">
-                <label>चुने गए सभी आइटम का लेबल साइज एक साथ बदलें:</label>
+                <label>सभी आइटम का लेबल साइज एक साथ बदलें:</label>
                 <div class="row" style="gap:4px;">
                     <select id="bulkRowLabelSize"></select>
                     <button class="btn btn-purple btn-sm" style="max-width:120px;" onclick="applyBulkLabelSize()">सब पर लागू करें</button>
@@ -224,12 +222,12 @@
         </div>
 
         <div class="card" style="padding:8px;">
-            <div class="card-title">परचेज़ आइटम लिस्ट</div>
+            <div class="card-title">परचेज़ आइटम लिस्ट (सभी आइटम सेव होंगे, केवल ✅ टिक वाले QR प्रिंट होंगे)</div>
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th width="34">Sel</th>
+                            <th width="72" style="background:#854d0e;">Want to Print QR</th>
                             <th width="140">Item Name</th>
                             <th width="85">Code</th>
                             <th width="65">Buy</th>
@@ -239,7 +237,7 @@
                             <th width="55">Disc%</th>
                             <th width="55">QR Qty</th>
                             <th width="135">Label Size</th>
-                            <th width="75">Print</th>
+                            <th width="68">QR</th>
                             <th width="35">X</th>
                         </tr>
                     </thead>
@@ -247,11 +245,11 @@
                 </table>
             </div>
             <div style="text-align:right; margin-top:10px; font-weight:900; font-size:15px;">
-                कुल खरीद: ₹<span id="autoPurchaseTotal">0</span> | कुल QR: <span id="autoTotalQrs">0</span>
+                कुल आइटम: <span id="autoTotalItems">0</span> | कुल खरीद: ₹<span id="autoPurchaseTotal">0</span> | प्रिंट होने वाले QR: <span id="autoTotalQrs" style="color:#16a34a;">0</span>
             </div>
             <div class="row" style="margin-top:12px;">
-                <button class="btn btn-green" onclick="processAutoSaveAndPrintAll()">SAVE & PRINT ALL QR</button>
-                <button class="btn btn-blue" onclick="previewAllAutoRows()">PREVIEW ALL</button>
+                <button class="btn btn-teal" onclick="saveAllAutoEntries()">💾 SAVE ALL ENTRY</button>
+                <button class="btn btn-green" onclick="printCheckedAutoQrs()">🖨️ PRINT ALL QR</button>
             </div>
         </div>
     </div>
@@ -280,10 +278,10 @@
         </div>
 
         <div class="card">
-            <div class="card-title">मैन्युअल QR कोड व परचेज़ एंट्री</div>
+            <div class="card-title">मैन्युअल आइटम एंट्री</div>
             <label>Shop Name:</label><input type="text" id="mShopName" value="SHRI RAM VASTRALAYA">
             <div class="row">
-                <div style="flex:2;"><label>Item Name:</label><input type="text" id="mItemName" placeholder="Ex: COTTON SAREE" oninput="autoGenManualCode()"></div>
+                <div style="flex:2;"><label>Item Name:</label><input type="text" id="mItemName" placeholder="Ex: BLOUSE PIECE / SAREE" oninput="autoGenManualCode()"></div>
                 <div><label>Short Code:</label><input type="text" id="mShortCode" placeholder="CODE"></div>
             </div>
             <div class="row">
@@ -294,18 +292,20 @@
             <div class="row">
                 <div style="flex:2;"><label>Description:</label><input type="text" id="mDesc" value="NEW ARRIVAL"></div>
                 <div><label>Stock Qty:</label><input type="number" id="mStockQty" value="10"></div>
-                <div><label>Print QR:</label><input type="number" id="mPrintQty" value="2"></div>
+                <div><label>Print QR Qty:</label><input type="number" id="mPrintQty" value="2"></div>
             </div>
-            <div style="margin-top:8px; background:#f1f5f9; padding:8px; border-radius:6px;">
-                <label style="margin:0; font-size:14px; cursor:pointer;">
-                    <input type="checkbox" id="manUpdateInvChk" checked style="width:20px; height:20px; vertical-align:middle;">
-                    Update Inventory (टिक हटने पर सिर्फ़ QR प्रिंट होगा, स्टॉक सेव नहीं होगा)
+            <div class="qr-chk-box">
+                <label style="margin:0; font-size:14px; color:#713f12; cursor:pointer;">
+                    <input type="checkbox" id="manWantPrintQr" checked style="width:20px; height:20px; vertical-align:middle;">
+                    Want to Print QR (टिक रहने पर ही QR प्रिंट होगा)
                 </label>
             </div>
-            <div class="row" style="margin-top:12px;">
-                <button class="btn btn-blue" onclick="previewManualQr()">Preview QR</button>
-                <button class="btn btn-green" onclick="printManualDirect()">Print QR Now</button>
-                <button class="btn btn-purple" onclick="addManualToBill()">Add to List</button>
+            <div class="row" style="margin-top:10px;">
+                <button class="btn btn-teal" onclick="saveManualSingleEntry()">💾 SAVE ENTRY</button>
+                <button class="btn btn-green" onclick="printManualSingleQr()">🖨️ PRINT QR</button>
+            </div>
+            <div style="margin-top:8px;">
+                <button class="btn btn-purple" style="width:100%;" onclick="addManualToBill()">➕ Add to Purchase List</button>
             </div>
         </div>
 
@@ -318,13 +318,16 @@
             </div>
             <label style="margin-top:6px;"><input type="checkbox" id="mUpdateLedger" checked style="width:auto;"> Update Supplier Ledger</label>
             <table class="data-table" style="min-width:100%; margin-top:8px;">
-                <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th><th>X</th></tr></thead>
+                <thead><tr><th>Want QR</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th><th>X</th></tr></thead>
                 <tbody id="mBillBody"></tbody>
             </table>
             <div style="text-align:right; margin-top:8px; font-weight:900;">
                 Sub Total: <span id="mSubTotal">0</span> | Freight: <input type="number" id="mExtra" value="0" style="width:80px; display:inline;" onchange="calcManualTotal()"> | GRAND: <span id="mGrandTotal">0</span>
             </div>
-            <button class="btn btn-orange" style="width:100%; margin-top:10px;" onclick="saveManualPurchase()">SAVE PURCHASE</button>
+            <div class="row" style="margin-top:10px;">
+                <button class="btn btn-teal" onclick="saveManualPurchase()">💾 SAVE ALL ENTRY</button>
+                <button class="btn btn-green" onclick="printManualListQrs()">🖨️ PRINT ALL QR</button>
+            </div>
         </div>
     </div>
 
@@ -391,6 +394,14 @@
             receipt_80: { title: "80mm Receipt Roll (Stapler Fold)", w: 74, h: 0, cols: 1, mode: "receipt", printer: "thermal_receipt" },
             custom: { title: "Custom Size (mm)", w: 50, h: 25, gap: 3.0, pageW: 50, pageH: 25, cols: 1, mode: "custom", printer: "tsc_label" }
         };
+
+        function showToast(msg) {
+            const el = document.getElementById('toastBanner');
+            el.innerText = msg;
+            el.style.display = 'block';
+            clearTimeout(window._toastTmr);
+            window._toastTmr = setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
 
         function buildSizeOptionsHtml() {
             return Object.keys(LABEL_PRESETS).map(k => `<option value="${k}">${LABEL_PRESETS[k].title}</option>`).join('');
@@ -515,7 +526,7 @@
         function saveApiKey() {
             const k = document.getElementById('geminiApiKey').value.trim();
             localStorage.setItem('srvGeminiApiKey', k);
-            alert('API Key सेव हो गई।');
+            showToast('API Key सेव हो गई।');
         }
 
         function onAutoPrinterMethodChange() {
@@ -530,7 +541,7 @@
             const sz = document.getElementById('autoDefaultSize').value;
             document.getElementById('autoCustomSizeBox').style.display = (sz === 'custom') ? 'flex' : 'none';
             document.getElementById('bulkRowLabelSize').value = sz;
-            autoRows.forEach(r => { if (r.selected) r.labelSize = sz; });
+            autoRows.forEach(r => { r.labelSize = sz; });
             renderAutoTable();
         }
 
@@ -540,8 +551,8 @@
                 billNo: "105",
                 date: new Date().toISOString().split('T')[0],
                 items: [
-                    { name: "BABA SUIT", buyRate: 100, qty: 6, mrpPercent: 50, discPercent: 10 },
-                    { name: "COTTON SAREE", buyRate: 250, qty: 4, mrpPercent: 60, discPercent: 0 }
+                    { name: "BABA SUIT", buyRate: 100, qty: 6, mrpPercent: 50, discPercent: 10, wantQr: true },
+                    { name: "BLOUSE PIECE", buyRate: 60, qty: 20, mrpPercent: 40, discPercent: 0, wantQr: false }
                 ]
             };
             document.getElementById('jsonPasteBox').value = JSON.stringify(sample, null, 2);
@@ -578,13 +589,16 @@
                     const mrpPct = (it.mrpPercent !== undefined) ? parseFloat(it.mrpPercent) : defMrpPct;
                     const mrp = it.mrp ? parseFloat(it.mrp) : Math.round(buy + (buy * mrpPct / 100));
                     const disc = (it.discPercent !== undefined) ? parseFloat(it.discPercent) : defDiscPct;
+                    const parsedQr = (it.qrCount !== undefined) ? parseInt(it.qrCount) : qty;
+                    const wantQr = (it.wantQr !== undefined) ? Boolean(it.wantQr) : (parsedQr > 0);
                     autoRows.push({
                         id: Date.now() + Math.random(),
-                        selected: true,
+                        wantQr: wantQr,
+                        _saved: false,
                         name: String(it.name || 'CLOTH').toUpperCase(),
                         code: String(it.code || genShortCode(it.name)).toUpperCase(),
                         buyRate: buy, qty: qty, mrpPct: mrpPct, mrp: mrp, disc: disc,
-                        qrQty: parseInt(it.qrCount || qty) || qty,
+                        qrQty: isNaN(parsedQr) || parsedQr <= 0 ? qty : parsedQr,
                         labelSize: it.labelSize || defSize
                     });
                 });
@@ -600,7 +614,8 @@
             const defDiscPct = parseFloat(document.getElementById('bulkDiscPct').value) || 0;
             autoRows.push({
                 id: Date.now() + Math.random(),
-                selected: true,
+                wantQr: true,
+                _saved: false,
                 name: 'NEW ITEM', code: genShortCode('ITEM'),
                 buyRate: 100, qty: 1, mrpPct: defMrpPct,
                 mrp: Math.round(100 + defMrpPct), disc: defDiscPct,
@@ -646,39 +661,37 @@
             }
         }
 
-        function toggleSelectAllRows() {
-            const chk = document.getElementById('selectAllRows').checked;
-            autoRows.forEach(r => r.selected = chk);
+        function toggleAllWantPrintQr() {
+            const chk = document.getElementById('selectAllWantQr').checked;
+            autoRows.forEach(r => r.wantQr = chk);
             renderAutoTable();
         }
 
         function applyBulkMrpPct() {
             const pct = parseFloat(document.getElementById('bulkMrpPct').value) || 0;
             autoRows.forEach(r => {
-                if (r.selected) {
-                    r.mrpPct = pct;
-                    r.mrp = Math.round(r.buyRate + (r.buyRate * pct / 100));
-                }
+                r.mrpPct = pct;
+                r.mrp = Math.round(r.buyRate + (r.buyRate * pct / 100));
             });
             renderAutoTable();
         }
 
         function applyBulkDiscPct() {
             const d = parseFloat(document.getElementById('bulkDiscPct').value) || 0;
-            autoRows.forEach(r => { if (r.selected) r.disc = d; });
+            autoRows.forEach(r => { r.disc = d; });
             renderAutoTable();
         }
 
         function applyBulkLabelSize() {
             const sz = document.getElementById('bulkRowLabelSize').value;
-            autoRows.forEach(r => { if (r.selected) r.labelSize = sz; });
+            autoRows.forEach(r => { r.labelSize = sz; });
             renderAutoTable();
         }
 
         function updateRowField(idx, field, val) {
             const r = autoRows[idx];
             if (!r) return;
-            if (field === 'selected') r.selected = Boolean(val);
+            if (field === 'wantQr') r.wantQr = Boolean(val);
             else if (field === 'name') r.name = val.toUpperCase();
             else if (field === 'code') r.code = val.toUpperCase();
             else if (field === 'buyRate') {
@@ -692,7 +705,7 @@
                 r.mrp = Math.round(r.buyRate + (r.buyRate * r.mrpPct / 100));
             } else if (field === 'mrp') r.mrp = parseFloat(val) || 0;
             else if (field === 'disc') r.disc = parseFloat(val) || 0;
-            else if (field === 'qrQty') r.qrQty = parseInt(val) || 0;
+            else if (field === 'qrQty') r.qrQty = Math.max(1, parseInt(val) || 1);
             else if (field === 'labelSize') r.labelSize = val;
             renderAutoTable();
         }
@@ -713,16 +726,18 @@
             const tbody = document.getElementById('autoItemsBody');
             tbody.innerHTML = '';
             const sizeOpts = buildSizeOptionsHtml();
-            let totalBuy = 0, totalQr = 0, selCount = 0;
+            let totalBuy = 0, totalQr = 0, wantQrItems = 0;
 
             autoRows.forEach((r, idx) => {
-                if (r.selected) selCount++;
+                if (r.wantQr) {
+                    wantQrItems++;
+                    totalQr += (r.qrQty || 0);
+                }
                 totalBuy += (r.buyRate * r.qty);
-                totalQr += (r.qrQty || 0);
                 const tr = document.createElement('tr');
-                tr.style.background = r.selected ? '#f0fdf4' : '#fff';
+                tr.style.background = r._saved ? '#dcfce7' : (r.wantQr ? '#fefce8' : '#f8fafc');
                 tr.innerHTML = `
-                    <td><input type="checkbox" ${r.selected ? 'checked' : ''} onchange="updateRowField(${idx}, 'selected', this.checked)" style="width:18px;height:18px;"></td>
+                    <td><input type="checkbox" ${r.wantQr ? 'checked' : ''} onchange="updateRowField(${idx}, 'wantQr', this.checked)" style="width:20px;height:20px;accent-color:#16a34a;"></td>
                     <td><input class="txt-left" value="${r.name}" onchange="updateRowField(${idx}, 'name', this.value)"></td>
                     <td><input value="${r.code}" onchange="updateRowField(${idx}, 'code', this.value)"></td>
                     <td><input type="number" value="${r.buyRate}" onchange="updateRowField(${idx}, 'buyRate', this.value)"></td>
@@ -730,7 +745,7 @@
                     <td><input type="number" value="${r.mrpPct}" onchange="updateRowField(${idx}, 'mrpPct', this.value)"></td>
                     <td><input type="number" value="${r.mrp}" onchange="updateRowField(${idx}, 'mrp', this.value)"></td>
                     <td><input type="number" value="${r.disc}" onchange="updateRowField(${idx}, 'disc', this.value)"></td>
-                    <td><input type="number" value="${r.qrQty}" onchange="updateRowField(${idx}, 'qrQty', this.value)"></td>
+                    <td><input type="number" value="${r.qrQty}" ${r.wantQr ? '' : 'disabled'} style="${r.wantQr ? '' : 'opacity:0.45;'}" onchange="updateRowField(${idx}, 'qrQty', this.value)"></td>
                     <td><select id="rowSz_${idx}" onchange="updateRowField(${idx}, 'labelSize', this.value)">${sizeOpts}</select></td>
                     <td><button class="btn btn-blue btn-sm" onclick="printSingleAutoRow(${idx})">Print</button></td>
                     <td><button class="btn btn-red btn-sm" onclick="removeAutoRow(${idx})">X</button></td>
@@ -739,17 +754,25 @@
                 document.getElementById('rowSz_' + idx).value = r.labelSize || 'tsc_50x25_2up';
             });
 
-            document.getElementById('selectedCount').innerText = selCount;
+            document.getElementById('wantQrCount').innerText = wantQrItems;
+            document.getElementById('selectAllWantQr').checked = (autoRows.length > 0 && wantQrItems === autoRows.length);
+            document.getElementById('autoTotalItems').innerText = autoRows.length;
             document.getElementById('autoPurchaseTotal').innerText = Math.round(totalBuy);
             document.getElementById('autoTotalQrs').innerText = totalQr;
         }
 
-        function saveAutoInventoryIfChecked(rowsToSave) {
-            if (!document.getElementById('autoUpdateInvChk').checked) return;
+        // --- SEPARATE COMMAND 1: SAVE ALL ENTRY (Saves EVERY item regardless of Want QR checkbox) ---
+        function saveAllAutoEntries() {
+            if (autoRows.length === 0) return alert('लिस्ट खाली है।');
+            const unsaved = autoRows.filter(r => !r._saved);
+            if (unsaved.length === 0) {
+                return showToast('सभी आइटम की एंट्री पहले से सेव हो चुकी है!');
+            }
             let grandBuy = 0;
-            rowsToSave.forEach(r => {
+            unsaved.forEach(r => {
                 upsertStockItem({ code: r.code, name: r.name, buyRate: r.buyRate, mrp: r.mrp, disc: r.disc }, r.qty);
                 grandBuy += (r.buyRate * r.qty);
+                r._saved = true;
             });
             const sup = document.getElementById('autoSupplier').value.trim();
             if (sup && grandBuy > 0) {
@@ -764,30 +787,18 @@
                 loadSuppliers();
             }
             renderStockTable();
+            renderAutoTable();
+            showToast('✅ कुल ' + unsaved.length + ' आइटम्स का स्टॉक व एंट्री सेव हो गई!');
         }
 
-        function printSingleAutoRow(idx) {
-            const r = autoRows[idx];
-            if (!r) return;
-            if (document.getElementById('autoUpdateInvChk').checked && !r._saved) {
-                upsertStockItem({ code: r.code, name: r.name, buyRate: r.buyRate, mrp: r.mrp, disc: r.disc }, r.qty);
-                r._saved = true;
-                renderStockTable();
-            }
-            openPrintPreviewForJobs([{
-                shopName: 'SHRI RAM VASTRALAYA', itemName: r.name, code: r.code,
-                mrp: r.mrp, disc: r.disc, desc: 'NEW ARRIVAL', qrQty: r.qrQty || 1,
-                labelSize: r.labelSize,
-                printerMethod: document.getElementById('autoPrinterMethod').value,
-                customW: parseFloat(document.getElementById('autoCustomW').value) || 50,
-                customH: parseFloat(document.getElementById('autoCustomH').value) || 25,
-                customCols: parseInt(document.getElementById('autoCustomCols').value) || 2
-            }]);
-        }
-
-        function previewAllAutoRows() {
+        // --- SEPARATE COMMAND 2: PRINT ALL QR (Prints ONLY items where Want to Print QR is checked) ---
+        function printCheckedAutoQrs() {
             if (autoRows.length === 0) return alert('लिस्ट खाली है।');
-            const jobs = autoRows.filter(r => (r.qrQty || 0) > 0).map(r => ({
+            const checkedRows = autoRows.filter(r => r.wantQr && (r.qrQty || 0) > 0);
+            if (checkedRows.length === 0) {
+                return alert('किसी भी आइटम में "Want to Print QR" पर टिक (✅) नहीं है।');
+            }
+            const jobs = checkedRows.map(r => ({
                 shopName: 'SHRI RAM VASTRALAYA', itemName: r.name, code: r.code,
                 mrp: r.mrp, disc: r.disc, desc: 'NEW ARRIVAL', qrQty: r.qrQty,
                 labelSize: r.labelSize,
@@ -799,12 +810,18 @@
             openPrintPreviewForJobs(jobs);
         }
 
-        function processAutoSaveAndPrintAll() {
-            if (autoRows.length === 0) return alert('लिस्ट खाली है।');
-            const unsaved = autoRows.filter(r => !r._saved);
-            saveAutoInventoryIfChecked(unsaved);
-            autoRows.forEach(r => r._saved = true);
-            previewAllAutoRows();
+        function printSingleAutoRow(idx) {
+            const r = autoRows[idx];
+            if (!r) return;
+            openPrintPreviewForJobs([{
+                shopName: 'SHRI RAM VASTRALAYA', itemName: r.name, code: r.code,
+                mrp: r.mrp, disc: r.disc, desc: 'NEW ARRIVAL', qrQty: Math.max(1, r.qrQty || 1),
+                labelSize: r.labelSize,
+                printerMethod: document.getElementById('autoPrinterMethod').value,
+                customW: parseFloat(document.getElementById('autoCustomW').value) || 50,
+                customH: parseFloat(document.getElementById('autoCustomH').value) || 25,
+                customCols: parseInt(document.getElementById('autoCustomCols').value) || 2
+            }]);
         }
 
         function onManPrinterMethodChange() {
@@ -843,17 +860,24 @@
             };
         }
 
-        function previewManualQr() { openPrintPreviewForJobs([getManualSingleJob()]); }
-
-        function printManualDirect() {
+        function saveManualSingleEntry() {
+            const rawName = document.getElementById('mItemName').value.trim();
+            if (!rawName) return alert('पहले Item Name डालें (जैसे: BLOUSE PIECE)');
             const job = getManualSingleJob();
-            if (document.getElementById('manUpdateInvChk').checked) {
-                const sq = parseInt(document.getElementById('mStockQty').value) || 1;
-                const br = parseFloat(document.getElementById('mBuyRate').value) || 0;
-                upsertStockItem({ code: job.code, name: job.itemName, buyRate: br, mrp: job.mrp, disc: job.disc }, sq);
-                renderStockTable();
+            const sq = parseInt(document.getElementById('mStockQty').value) || 1;
+            const br = parseFloat(document.getElementById('mBuyRate').value) || 0;
+            upsertStockItem({ code: job.code, name: job.itemName, buyRate: br, mrp: job.mrp, disc: job.disc }, sq);
+            renderStockTable();
+            showToast('✅ ' + job.itemName + ' (+' + sq + ' पीस) सेव हो गया!');
+        }
+
+        function printManualSingleQr() {
+            const rawName = document.getElementById('mItemName').value.trim();
+            if (!rawName) return alert('पहले Item Name डालें।');
+            if (!document.getElementById('manWantPrintQr').checked) {
+                return alert('"Want to Print QR" चेकबॉक्स पर टिक (✅) लगाएं।');
             }
-            openPrintPreviewForJobs([job]);
+            openPrintPreviewForJobs([getManualSingleJob()]);
         }
 
         function addManualToBill() {
@@ -861,10 +885,12 @@
             if (!name) return alert('Item Name डालें।');
             const code = (document.getElementById('mShortCode').value.trim() || genShortCode(name)).toUpperCase();
             const qty = parseFloat(document.getElementById('mStockQty').value) || 1;
+            const qrQty = parseInt(document.getElementById('mPrintQty').value) || 1;
             const rate = parseFloat(document.getElementById('mBuyRate').value) || 0;
             const mrp = parseFloat(document.getElementById('mMrp').value) || 0;
             const disc = parseFloat(document.getElementById('mDisc').value) || 0;
-            manualList.push({ name: name.toUpperCase(), code, qty, rate, mrp, disc, total: qty * rate });
+            const wantQr = document.getElementById('manWantPrintQr').checked;
+            manualList.push({ wantQr, name: name.toUpperCase(), code, qty, qrQty, rate, mrp, disc, total: qty * rate });
             renderManualBill();
             document.getElementById('mItemName').value = '';
             document.getElementById('mShortCode').value = '';
@@ -876,7 +902,14 @@
             let sub = 0;
             manualList.forEach((it, i) => {
                 sub += it.total;
-                tb.innerHTML += `<tr><td>${it.name}<br><small>${it.code}</small></td><td>${it.qty}</td><td>${it.rate}</td><td>${it.total}</td><td><button class="btn btn-red btn-sm" onclick="manualList.splice(${i},1);renderManualBill();">X</button></td></tr>`;
+                tb.innerHTML += `<tr>
+                    <td><input type="checkbox" ${it.wantQr ? 'checked' : ''} onchange="manualList[${i}].wantQr=this.checked" style="width:18px;height:18px;"></td>
+                    <td>${it.name}<br><small>${it.code}</small></td>
+                    <td>${it.qty}</td>
+                    <td>${it.rate}</td>
+                    <td>${it.total}</td>
+                    <td><button class="btn btn-red btn-sm" onclick="manualList.splice(${i},1);renderManualBill();">X</button></td>
+                </tr>`;
             });
             document.getElementById('mSubTotal').innerText = sub;
             calcManualTotal();
@@ -890,12 +923,11 @@
 
         function saveManualPurchase() {
             if (manualList.length === 0) return alert('लिस्ट खाली है।');
-            const updateInv = document.getElementById('manUpdateInvChk').checked;
             const updateLed = document.getElementById('mUpdateLedger').checked;
             const sup = document.getElementById('mPurSupplier').value.trim();
             const gTotal = parseFloat(document.getElementById('mGrandTotal').innerText) || 0;
             if (updateLed && !sup) return alert('Supplier Name डालें या Ledger टिक हटाएं।');
-            if (updateInv) manualList.forEach(it => upsertStockItem({ code: it.code, name: it.name, buyRate: it.rate, mrp: it.mrp, disc: it.disc }, it.qty));
+            manualList.forEach(it => upsertStockItem({ code: it.code, name: it.name, buyRate: it.rate, mrp: it.mrp, disc: it.disc }, it.qty));
             if (updateLed && sup) {
                 const db = getInventoryDB();
                 db.entries.push({
@@ -907,10 +939,25 @@
                 saveInventoryDB(db);
                 loadSuppliers();
             }
-            manualList = [];
-            renderManualBill();
             renderStockTable();
-            alert('रिकॉर्ड सेव हो गया!');
+            showToast('✅ सभी ' + manualList.length + ' आइटम्स का स्टॉक और परचेज़ रिकॉर्ड सेव हो गया!');
+        }
+
+        function printManualListQrs() {
+            if (manualList.length === 0) return alert('लिस्ट खाली है।');
+            const checked = manualList.filter(it => it.wantQr);
+            if (checked.length === 0) return alert('किसी भी आइटम में Want QR टिक नहीं है।');
+            const jobs = checked.map(it => ({
+                shopName: document.getElementById('mShopName').value.trim() || 'SHRI RAM VASTRALAYA',
+                itemName: it.name, code: it.code, mrp: it.mrp, disc: it.disc, desc: 'NEW ARRIVAL',
+                qrQty: it.qrQty || it.qty || 1,
+                labelSize: document.getElementById('manLabelSize').value,
+                printerMethod: document.getElementById('manPrinterMethod').value,
+                customW: parseFloat(document.getElementById('manCustomW').value) || 50,
+                customH: parseFloat(document.getElementById('manCustomH').value) || 25,
+                customCols: parseInt(document.getElementById('manCustomCols').value) || 2
+            }));
+            openPrintPreviewForJobs(jobs);
         }
 
         function renderStockTable() {
