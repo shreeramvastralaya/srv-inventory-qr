@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SRV Inventory & Universal QR Manager</title>
+    <title>SRV Inventory & Universal QR Manager v1.5</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style id="dynamicPageStyle"></style>
     <style>
@@ -13,6 +13,7 @@
         .app-header h2 { margin: 0; font-size: 16px; }
         .bridge-pill { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #dc2626; color: #fff; cursor: pointer; }
         .bridge-pill.ok { background: #16a34a; }
+        .bridge-pill.cloud { background: #2563eb; }
         .nav-tabs { display: flex; background: #334155; position: sticky; top: 44px; z-index: 190; }
         .nav-tab { flex: 1; padding: 11px 4px; border: none; background: transparent; color: #cbd5e1; font-weight: bold; font-size: 13px; cursor: pointer; border-bottom: 3px solid transparent; }
         .nav-tab.active { color: #fff; background: #1e293b; border-bottom-color: #f59e0b; }
@@ -39,7 +40,7 @@
         .printer-banner { background: #fef3c7; border: 2px solid #d97706; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
         .bulk-bar { background: #e0f2fe; border: 2px solid #0284c7; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
         .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 6px; }
-        table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 820px; }
+        table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 880px; }
         table.data-table th { background: #0f172a; color: #fff; padding: 7px 4px; text-align: center; }
         table.data-table td { border-bottom: 1px solid #e2e8f0; padding: 5px 3px; text-align: center; vertical-align: middle; }
         table.data-table input, table.data-table select { padding: 5px 4px; font-size: 12px; margin: 0; border-width: 1.5px; text-align: center; }
@@ -55,7 +56,7 @@
         #previewModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 1000; overflow-y: auto; padding: 8px; }
         .modal-content { background: #1e293b; margin: 4px auto; padding: 12px; width: 100%; max-width: 560px; border-radius: 10px; text-align: center; border: 2px solid #fff; }
         .preview-badge { background: #facc15; color: #000; font-weight: 900; font-size: 13px; padding: 7px; border-radius: 6px; margin-bottom: 8px; }
-        .preview-stage { background: #cbd5e1; padding: 10px; border-radius: 8px; height: 62vh; overflow-y: auto; -webkit-overflow-scrolling: touch; display: block; text-align: center; }
+        .preview-stage { background: #cbd5e1; padding: 10px; border-radius: 8px; height: 60vh; overflow-y: auto; -webkit-overflow-scrolling: touch; display: block; text-align: center; }
         .preview-item-card { background: #fff; border: 2px solid #0f172a; border-radius: 8px; padding: 8px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.25); }
         .preview-item-hdr { background: #0f172a; color: #fff; font-size: 13px; font-weight: 900; padding: 6px 8px; border-radius: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; text-align: left; }
         .preview-item-hdr span.qty-pill { background: #f59e0b; color: #000; padding: 2px 8px; border-radius: 12px; font-size: 12px; white-space: nowrap; margin-left: 6px; }
@@ -80,27 +81,11 @@
         .backup-rate-disc { font-size: 18px; font-weight: 900; color: #000; }
         .backup-desc { font-size: 11px; font-weight: bold; color: #000; margin-top: 2px; }
         .cut-line { border-top: 2px dotted #000; margin-top: 6px; }
-        .tsc-row-2up { display: flex; justify-content: space-between; align-items: center; background: #fff; margin: 0 auto; overflow: hidden; }
-        .tsc-label { background: #fff; color: #000; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; text-align: center; margin: 0 auto; }
-        .tsc-label.empty-slot { visibility: hidden; }
-        .tsc-horiz { flex-direction: row; align-items: center; padding: 1.2mm; gap: 1.2mm; }
-        .tsc-horiz .h-qr-col { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
-        .tsc-horiz .h-info-col { flex: 1; display: flex; flex-direction: column; justify-content: space-between; height: 100%; overflow: hidden; text-align: center; }
-        .tsc-mrp-bar { background: #000 !important; color: #fff !important; font-weight: 900; line-height: 1.05; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .tsc-shop-bar { background: #000 !important; color: #fff !important; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .tsc-disc-line { font-weight: 900; color: #000; background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .tsc-item-line { font-weight: 900; text-transform: uppercase; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .tsc-code-line { font-weight: bold; color: #000; }
-        .tsc-qr-pic { display: block; image-rendering: pixelated; }
-        .tsc-vert { flex-direction: column; align-items: stretch; justify-content: space-between; padding: 1.5mm; }
-        .tsc-vert .v-qr-box { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; }
         @media print {
             .app-header, .nav-tabs, .tab-page, #previewModal, .toast-banner { display: none !important; }
             body, html { background: white; margin: 0; padding: 0; }
             #printable-area { display: block !important; margin: 0; padding: 0; }
             .sticker { page-break-after: always; page-break-inside: avoid; border-bottom: none; margin: 0 auto; }
-            .tsc-label, .tsc-row-2up { page-break-after: always; page-break-inside: avoid; margin: 0; box-shadow: none !important; outline: none !important; }
-            .tsc-row-2up .tsc-label { page-break-after: auto; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
@@ -110,8 +95,8 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <div class="app-header">
-        <h2>SRV Inventory & QR v1.4</h2>
-        <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Bridge Offline</span>
+        <h2>SRV Inventory & QR v1.5</h2>
+        <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Checking...</span>
     </div>
 
     <div class="nav-tabs">
@@ -122,18 +107,32 @@
 
     <div id="autoTab" class="tab-page active">
         <div class="card printer-banner">
-            <div class="card-title">प्रिंटर मेथड और डिफ़ॉल्ट रोल साइज</div>
+            <div class="card-title">प्रिंटर मेथड, टैग टाइप और कनेक्शन मोड</div>
             <div class="row">
                 <div>
                     <label>प्रिंटर मेथड:</label>
                     <select id="autoPrinterMethod" onchange="onAutoPrinterMethodChange()">
-                        <option value="tsc_label">TSC Thermal Label Printer</option>
+                        <option value="tsc_label">TSC Label / Taffeta Printer</option>
                         <option value="thermal_receipt">80mm Thermal Receipt Printer</option>
                     </select>
                 </div>
                 <div>
-                    <label>डिफ़ॉल्ट लेबल साइज:</label>
+                    <label>डिफ़ॉल्ट लेबल / टैग साइज:</label>
                     <select id="autoDefaultSize" onchange="applyDefaultSizeToSelected()"></select>
+                </div>
+            </div>
+            <div class="row" style="margin-top:4px;">
+                <div>
+                    <label>प्रिंट भेजने का रास्ता (Route):</label>
+                    <select id="printRouteMode">
+                        <option value="auto">Auto (Local पहले, फिर Cloud Bridge)</option>
+                        <option value="cloud">☁️ Direct Cloud Bridge (कहीं से भी)</option>
+                        <option value="local">📶 Local Wi-Fi / USB Only (127.0.0.1)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>डिफ़ॉल्ट साइज़ / नोट (Taffeta):</label>
+                    <input type="text" id="autoDefaultSizeNote" value="FREE SIZE" placeholder="Ex: 5.50 MTR / XL / FREE SIZE">
                 </div>
             </div>
             <div id="autoCustomSizeBox" class="row" style="display:none; margin-top:4px;">
@@ -205,7 +204,7 @@
                     </div>
                 </div>
                 <div>
-                    <label>सबमें Discount %:</label>
+                    <label>सबमें DIS %:</label>
                     <div class="row" style="gap:4px;">
                         <input type="number" id="bulkDiscPct" value="0">
                         <button class="btn btn-orange btn-sm" onclick="applyBulkDiscPct()">Apply</button>
@@ -213,7 +212,7 @@
                 </div>
             </div>
             <div style="margin-top:6px;">
-                <label>सभी आइटम का लेबल साइज एक साथ बदलें:</label>
+                <label>सभी आइटम का लेबल/टैफ़ेटा साइज एक साथ बदलें:</label>
                 <div class="row" style="gap:4px;">
                     <select id="bulkRowLabelSize"></select>
                     <button class="btn btn-purple btn-sm" style="max-width:120px;" onclick="applyBulkLabelSize()">सब पर लागू करें</button>
@@ -222,22 +221,23 @@
         </div>
 
         <div class="card" style="padding:8px;">
-            <div class="card-title">परचेज़ आइटम लिस्ट (सभी आइटम सेव होंगे, केवल ✅ टिक वाले QR प्रिंट होंगे)</div>
+            <div class="card-title">परचेज़ आइटम लिस्ट (साड़ी/दुपट्टा के लिए Taffeta Fold Tag चुनें)</div>
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th width="72" style="background:#854d0e;">Want to Print QR</th>
-                            <th width="140">Item Name</th>
-                            <th width="85">Code</th>
-                            <th width="65">Buy</th>
-                            <th width="55">Qty</th>
-                            <th width="60">MRP+%</th>
-                            <th width="70">MRP</th>
-                            <th width="55">Disc%</th>
-                            <th width="55">QR Qty</th>
-                            <th width="135">Label Size</th>
-                            <th width="68">QR</th>
+                            <th width="65" style="background:#854d0e;">Want QR</th>
+                            <th width="135">Item Name</th>
+                            <th width="85">Size / Note</th>
+                            <th width="80">Code</th>
+                            <th width="60">Buy</th>
+                            <th width="50">Qty</th>
+                            <th width="55">MRP+%</th>
+                            <th width="65">MRP</th>
+                            <th width="50">DIS%</th>
+                            <th width="50">QR Qty</th>
+                            <th width="150">Tag / Label Type</th>
+                            <th width="60">QR</th>
                             <th width="35">X</th>
                         </tr>
                     </thead>
@@ -256,17 +256,17 @@
 
     <div id="manualTab" class="tab-page">
         <div class="card printer-banner">
-            <div class="card-title">मैन्युअल QR प्रिंटर व लेबल साइज</div>
+            <div class="card-title">मैन्युअल QR प्रिंटर व टैग साइज (Sticker / Nylon Taffeta)</div>
             <div class="row">
                 <div>
                     <label>प्रिंटर मेथड:</label>
                     <select id="manPrinterMethod" onchange="onManPrinterMethodChange()">
-                        <option value="tsc_label">TSC Thermal Label Printer</option>
+                        <option value="tsc_label">TSC Label / Taffeta Printer</option>
                         <option value="thermal_receipt">80mm Thermal Receipt Printer</option>
                     </select>
                 </div>
                 <div>
-                    <label>लेबल साइज:</label>
+                    <label>लेबल / टैफ़ेटा साइज:</label>
                     <select id="manLabelSize" onchange="onManSizeChange()"></select>
                 </div>
             </div>
@@ -281,16 +281,16 @@
             <div class="card-title">मैन्युअल आइटम एंट्री</div>
             <label>Shop Name:</label><input type="text" id="mShopName" value="SHRI RAM VASTRALAYA">
             <div class="row">
-                <div style="flex:2;"><label>Item Name:</label><input type="text" id="mItemName" placeholder="Ex: BLOUSE PIECE / SAREE" oninput="autoGenManualCode()"></div>
+                <div style="flex:2;"><label>Item Name (सीधा प्रिंट होगा):</label><input type="text" id="mItemName" placeholder="Ex: BANARASI SILK SAREE / DUPATTA" oninput="autoGenManualCode()"></div>
                 <div><label>Short Code:</label><input type="text" id="mShortCode" placeholder="CODE"></div>
             </div>
             <div class="row">
-                <div><label>Buy Rate:</label><input type="number" id="mBuyRate" value="150"></div>
-                <div><label>MRP:</label><input type="number" id="mMrp" value="250"></div>
-                <div><label>Disc %:</label><input type="number" id="mDisc" value="0"></div>
+                <div><label>Buy Rate:</label><input type="number" id="mBuyRate" value="450"></div>
+                <div><label>MRP:</label><input type="number" id="mMrp" value="799"></div>
+                <div><label>DIS %:</label><input type="number" id="mDisc" value="10"></div>
             </div>
             <div class="row">
-                <div style="flex:2;"><label>Description:</label><input type="text" id="mDesc" value="NEW ARRIVAL"></div>
+                <div style="flex:2;"><label>Size / Description (टैफ़ेटा पर दिखेगा):</label><input type="text" id="mDesc" value="WITH BLOUSE | 6.30 MTR"></div>
                 <div><label>Stock Qty:</label><input type="number" id="mStockQty" value="10"></div>
                 <div><label>Print QR Qty:</label><input type="number" id="mPrintQty" value="2"></div>
             </div>
@@ -348,7 +348,7 @@
             <input type="text" id="stockSearch" placeholder="आइटम नाम या कोड खोजें..." onkeyup="renderStockTable()">
             <div class="table-wrap" style="margin-top:8px;">
                 <table class="data-table" style="min-width:620px;">
-                    <thead><tr><th>Code</th><th>Item Name</th><th>Buy</th><th>MRP</th><th>Disc%</th><th>Stock</th><th>+/-</th><th>QR</th></tr></thead>
+                    <thead><tr><th>Code</th><th>Item Name</th><th>Buy</th><th>MRP</th><th>DIS%</th><th>Stock</th><th>+/-</th><th>QR</th></tr></thead>
                     <tbody id="stockTableBody"></tbody>
                 </table>
             </div>
@@ -357,7 +357,7 @@
 
     <div id="previewModal">
         <div class="modal-content">
-            <div style="color:#fff; font-weight:bold; font-size:17px; margin-bottom:6px;">Live Label Print Preview (नीचे स्क्रॉल करें)</div>
+            <div style="color:#fff; font-weight:bold; font-size:17px; margin-bottom:6px;">Live Label / Taffeta Preview (नीचे स्क्रॉल करें)</div>
             <div id="previewBadge" class="preview-badge"></div>
             <div id="modalBody" class="preview-stage"></div>
             <div id="printProgressBanner"></div>
@@ -375,22 +375,26 @@
     <div id="qr-temp-holder" style="display:none;"></div>
 
     <script>
-        const BRIDGE_URL = 'http://127.0.0.1:8765';
+        const LOCAL_BRIDGE_URL = 'http://127.0.0.1:8765';
+        const CLOUD_BRIDGE_URL = 'https://srv-bridge.g-mittal44.workers.dev';
+        const SRV_API_KEY = 'SRV_KURAI_2026';
+
         let autoRows = [];
         let manualList = [];
         let currentPrintJobs = [];
         let renderedCanvasBatches = [];
 
         const LABEL_PRESETS = {
-            tsc_50x25_2up: { title: "50x25mm (2-Up)", w: 50, h: 25, gap: 3.0, pageW: 103, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
-            tsc_50x25_1up: { title: "50x25mm (1-Up)", w: 50, h: 25, gap: 3.0, pageW: 50, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
-            tsc_38x25_2up: { title: "38x25mm (2-Up)", w: 38, h: 25, gap: 2.5, pageW: 79, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
-            tsc_38x25_1up: { title: "38x25mm (1-Up)", w: 38, h: 25, gap: 2.5, pageW: 38, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
-            tsc_50x38_1up: { title: "50x38mm (Medium)", w: 50, h: 38, gap: 3.0, pageW: 50, pageH: 38, cols: 1, mode: "vert", printer: "tsc_label" },
-            tsc_50x50_1up: { title: "50x50mm (Square)", w: 50, h: 50, gap: 3.0, pageW: 50, pageH: 50, cols: 1, mode: "vert", printer: "tsc_label" },
-            tsc_75x50_1up: { title: "75x50mm (Large)", w: 75, h: 50, gap: 3.0, pageW: 75, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
-            tsc_100x50_1up: { title: "100x50mm (XL Box)", w: 100, h: 50, gap: 3.0, pageW: 100, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
-            tsc_100x150_1up: { title: "100x150mm (4x6 Carton)", w: 100, h: 150, gap: 3.0, pageW: 100, pageH: 150, cols: 1, mode: "giant", printer: "tsc_label" },
+            taffeta_50x75_fold: { title: "🧵 Nylon Taffeta Fold Tag (50x75mm)", w: 50, h: 75, gap: 3.0, pageW: 50, pageH: 75, cols: 1, mode: "taffeta_fold", printer: "tsc_label" },
+            taffeta_40x70_fold: { title: "🧵 Nylon Taffeta Fold Tag (40x70mm)", w: 40, h: 70, gap: 3.0, pageW: 40, pageH: 70, cols: 1, mode: "taffeta_fold", printer: "tsc_label" },
+            tsc_50x25_2up: { title: "Sticker 50x25mm (2-Up)", w: 50, h: 25, gap: 3.0, pageW: 103, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
+            tsc_50x25_1up: { title: "Sticker 50x25mm (1-Up)", w: 50, h: 25, gap: 3.0, pageW: 50, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
+            tsc_38x25_2up: { title: "Sticker 38x25mm (2-Up)", w: 38, h: 25, gap: 2.5, pageW: 79, pageH: 25, cols: 2, mode: "horiz", printer: "tsc_label" },
+            tsc_38x25_1up: { title: "Sticker 38x25mm (1-Up)", w: 38, h: 25, gap: 2.5, pageW: 38, pageH: 25, cols: 1, mode: "horiz", printer: "tsc_label" },
+            tsc_50x38_1up: { title: "Sticker 50x38mm (Medium)", w: 50, h: 38, gap: 3.0, pageW: 50, pageH: 38, cols: 1, mode: "vert", printer: "tsc_label" },
+            tsc_50x50_1up: { title: "Sticker 50x50mm (Square)", w: 50, h: 50, gap: 3.0, pageW: 50, pageH: 50, cols: 1, mode: "vert", printer: "tsc_label" },
+            tsc_75x50_1up: { title: "Sticker 75x50mm (Large)", w: 75, h: 50, gap: 3.0, pageW: 75, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
+            tsc_100x50_1up: { title: "Sticker 100x50mm (XL Box)", w: 100, h: 50, gap: 3.0, pageW: 100, pageH: 50, cols: 1, mode: "large_horiz", printer: "tsc_label" },
             receipt_80: { title: "80mm Receipt Roll (Stapler Fold)", w: 74, h: 0, cols: 1, mode: "receipt", printer: "thermal_receipt" },
             custom: { title: "Custom Size (mm)", w: 50, h: 25, gap: 3.0, pageW: 50, pageH: 25, cols: 1, mode: "custom", printer: "tsc_label" }
         };
@@ -414,7 +418,7 @@
             document.getElementById('manLabelSize').innerHTML = opts;
             document.getElementById('autoDefaultSize').value = 'tsc_50x25_2up';
             document.getElementById('bulkRowLabelSize').value = 'tsc_50x25_2up';
-            document.getElementById('manLabelSize').value = 'tsc_50x25_2up';
+            document.getElementById('manLabelSize').value = 'taffeta_50x75_fold';
 
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('autoDate').value = today;
@@ -444,17 +448,30 @@
 
         async function checkBridgeHealth() {
             const pill = document.getElementById('bridgePill');
+            pill.classList.remove('ok', 'cloud');
             try {
-                const resp = await fetch(BRIDGE_URL + '/', { method: 'GET' });
+                const ctrl = new AbortController();
+                setTimeout(() => ctrl.abort(), 1200);
+                const resp = await fetch(LOCAL_BRIDGE_URL + '/', { method: 'GET', signal: ctrl.signal });
                 if (resp.ok) {
-                    pill.innerText = 'Bridge Connected';
+                    pill.innerText = 'Local Bridge OK';
                     pill.classList.add('ok');
-                    return true;
+                    return 'local';
+                }
+            } catch (e) {}
+            try {
+                const cResp = await fetch(CLOUD_BRIDGE_URL + '/', {
+                    method: 'GET',
+                    headers: { 'X-SRV-KEY': SRV_API_KEY }
+                });
+                if (cResp.ok) {
+                    pill.innerText = '☁️ Cloud Bridge OK';
+                    pill.classList.add('cloud');
+                    return 'cloud';
                 }
             } catch (e) {}
             pill.innerText = 'Bridge Offline';
-            pill.classList.remove('ok');
-            return false;
+            return 'offline';
         }
 
         function getInventoryDB() {
@@ -494,12 +511,14 @@
                 if (itemObj.buyRate) db.stock[idx].buyRate = Number(itemObj.buyRate);
                 if (itemObj.mrp) db.stock[idx].mrp = Number(itemObj.mrp);
                 if (itemObj.disc !== undefined) db.stock[idx].disc = Number(itemObj.disc);
+                if (itemObj.desc) db.stock[idx].desc = String(itemObj.desc);
                 if (code) db.stock[idx].code = code;
                 db.stock[idx].name = name;
             } else if (deltaQty > 0) {
                 db.stock.push({
                     code: code || genShortCode(name),
                     name: name,
+                    desc: String(itemObj.desc || 'FREE SIZE'),
                     buyRate: Number(itemObj.buyRate) || 0,
                     mrp: Number(itemObj.mrp) || 0,
                     disc: Number(itemObj.disc) || 0,
@@ -514,6 +533,11 @@
             const prefix = clean.substring(0, 4) || 'ITEM';
             const num = Math.floor(Math.random() * 900) + 100;
             return prefix + num;
+        }
+
+        function isLooseTaffetaItem(name) {
+            const u = String(name || '').toUpperCase();
+            return /(SAREE|SARI|DUPATTA|CHUNNI|PILLOW|COVER|BEDSHEET|SHAWL|STOLE|LEHENGA|SUIT PIECE|DRESS MATERIAL|CURTAIN|BLANKET)/.test(u);
         }
 
         function setImportMode(mode) {
@@ -547,12 +571,13 @@
 
         function fillSampleJson() {
             const sample = {
-                supplier: "Jabalpur Garments",
-                billNo: "105",
+                supplier: "Surat Saree & Textile",
+                billNo: "208",
                 date: new Date().toISOString().split('T')[0],
                 items: [
-                    { name: "BABA SUIT", buyRate: 100, qty: 6, mrpPercent: 50, discPercent: 10, wantQr: true },
-                    { name: "BLOUSE PIECE", buyRate: 60, qty: 20, mrpPercent: 40, discPercent: 0, wantQr: false }
+                    { name: "BANARASI SILK SAREE", size: "6.30 MTR", buyRate: 550, qty: 4, mrpPercent: 60, discPercent: 10, wantQr: true },
+                    { name: "COTTON DENIM JEANS", size: "SIZE 32", buyRate: 400, qty: 5, mrpPercent: 50, discPercent: 0, wantQr: true },
+                    { name: "BLOUSE PIECE", size: "80 CM", buyRate: 60, qty: 20, mrpPercent: 40, discPercent: 0, wantQr: false }
                 ]
             };
             document.getElementById('jsonPasteBox').value = JSON.stringify(sample, null, 2);
@@ -581,9 +606,11 @@
                 const list = Array.isArray(data) ? data : (data.items || []);
                 if (list.length === 0) return alert('JSON में items लिस्ट खाली है।');
                 const defSize = document.getElementById('autoDefaultSize').value;
+                const defSizeNote = document.getElementById('autoDefaultSizeNote').value.trim() || 'FREE SIZE';
                 const defMrpPct = parseFloat(document.getElementById('bulkMrpPct').value) || 50;
                 const defDiscPct = parseFloat(document.getElementById('bulkDiscPct').value) || 0;
                 list.forEach(it => {
+                    const itemName = String(it.name || 'CLOTH').toUpperCase();
                     const buy = parseFloat(it.buyRate || it.rate || 0) || 0;
                     const qty = parseInt(it.qty || it.quantity || 1) || 1;
                     const mrpPct = (it.mrpPercent !== undefined) ? parseFloat(it.mrpPercent) : defMrpPct;
@@ -591,15 +618,17 @@
                     const disc = (it.discPercent !== undefined) ? parseFloat(it.discPercent) : defDiscPct;
                     const parsedQr = (it.qrCount !== undefined) ? parseInt(it.qrCount) : qty;
                     const wantQr = (it.wantQr !== undefined) ? Boolean(it.wantQr) : (parsedQr > 0);
+                    const autoTagType = it.labelSize || (isLooseTaffetaItem(itemName) ? 'taffeta_50x75_fold' : defSize);
                     autoRows.push({
                         id: Date.now() + Math.random(),
                         wantQr: wantQr,
                         _saved: false,
-                        name: String(it.name || 'CLOTH').toUpperCase(),
-                        code: String(it.code || genShortCode(it.name)).toUpperCase(),
+                        name: itemName,
+                        desc: String(it.size || it.desc || defSizeNote).toUpperCase(),
+                        code: String(it.code || genShortCode(itemName)).toUpperCase(),
                         buyRate: buy, qty: qty, mrpPct: mrpPct, mrp: mrp, disc: disc,
                         qrQty: isNaN(parsedQr) || parsedQr <= 0 ? qty : parsedQr,
-                        labelSize: it.labelSize || defSize
+                        labelSize: autoTagType
                     });
                 });
                 renderAutoTable();
@@ -610,13 +639,14 @@
 
         function addBlankAutoRow() {
             const defSize = document.getElementById('autoDefaultSize').value;
+            const defSizeNote = document.getElementById('autoDefaultSizeNote').value.trim() || 'FREE SIZE';
             const defMrpPct = parseFloat(document.getElementById('bulkMrpPct').value) || 50;
             const defDiscPct = parseFloat(document.getElementById('bulkDiscPct').value) || 0;
             autoRows.push({
                 id: Date.now() + Math.random(),
                 wantQr: true,
                 _saved: false,
-                name: 'NEW ITEM', code: genShortCode('ITEM'),
+                name: 'NEW ITEM', desc: defSizeNote, code: genShortCode('ITEM'),
                 buyRate: 100, qty: 1, mrpPct: defMrpPct,
                 mrp: Math.round(100 + defMrpPct), disc: defDiscPct,
                 qrQty: 1, labelSize: defSize
@@ -640,7 +670,7 @@
                     r.onerror = rej;
                     r.readAsDataURL(file);
                 });
-                const promptText = 'Extract wholesale garment purchase bill items as strict JSON only: {"supplier":"","billNo":"","items":[{"name":"ITEM NAME","buyRate":100,"qty":1}]}. No markdown.';
+                const promptText = 'Extract wholesale garment purchase bill items as strict JSON only: {"supplier":"","billNo":"","items":[{"name":"ITEM NAME","size":"FREE SIZE","buyRate":100,"qty":1}]}. No markdown.';
                 const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -692,7 +722,11 @@
             const r = autoRows[idx];
             if (!r) return;
             if (field === 'wantQr') r.wantQr = Boolean(val);
-            else if (field === 'name') r.name = val.toUpperCase();
+            else if (field === 'name') {
+                r.name = val.toUpperCase();
+                if (isLooseTaffetaItem(r.name)) r.labelSize = 'taffeta_50x75_fold';
+            }
+            else if (field === 'desc') r.desc = val.toUpperCase();
             else if (field === 'code') r.code = val.toUpperCase();
             else if (field === 'buyRate') {
                 r.buyRate = parseFloat(val) || 0;
@@ -739,6 +773,7 @@
                 tr.innerHTML = `
                     <td><input type="checkbox" ${r.wantQr ? 'checked' : ''} onchange="updateRowField(${idx}, 'wantQr', this.checked)" style="width:20px;height:20px;accent-color:#16a34a;"></td>
                     <td><input class="txt-left" value="${r.name}" onchange="updateRowField(${idx}, 'name', this.value)"></td>
+                    <td><input value="${r.desc || ''}" onchange="updateRowField(${idx}, 'desc', this.value)"></td>
                     <td><input value="${r.code}" onchange="updateRowField(${idx}, 'code', this.value)"></td>
                     <td><input type="number" value="${r.buyRate}" onchange="updateRowField(${idx}, 'buyRate', this.value)"></td>
                     <td><input type="number" value="${r.qty}" onchange="updateRowField(${idx}, 'qty', this.value)"></td>
@@ -761,7 +796,6 @@
             document.getElementById('autoTotalQrs').innerText = totalQr;
         }
 
-        // --- SEPARATE COMMAND 1: SAVE ALL ENTRY (Saves EVERY item regardless of Want QR checkbox) ---
         function saveAllAutoEntries() {
             if (autoRows.length === 0) return alert('लिस्ट खाली है।');
             const unsaved = autoRows.filter(r => !r._saved);
@@ -770,7 +804,7 @@
             }
             let grandBuy = 0;
             unsaved.forEach(r => {
-                upsertStockItem({ code: r.code, name: r.name, buyRate: r.buyRate, mrp: r.mrp, disc: r.disc }, r.qty);
+                upsertStockItem({ code: r.code, name: r.name, desc: r.desc, buyRate: r.buyRate, mrp: r.mrp, disc: r.disc }, r.qty);
                 grandBuy += (r.buyRate * r.qty);
                 r._saved = true;
             });
@@ -791,7 +825,6 @@
             showToast('✅ कुल ' + unsaved.length + ' आइटम्स का स्टॉक व एंट्री सेव हो गई!');
         }
 
-        // --- SEPARATE COMMAND 2: PRINT ALL QR (Prints ONLY items where Want to Print QR is checked) ---
         function printCheckedAutoQrs() {
             if (autoRows.length === 0) return alert('लिस्ट खाली है।');
             const checkedRows = autoRows.filter(r => r.wantQr && (r.qrQty || 0) > 0);
@@ -800,7 +833,7 @@
             }
             const jobs = checkedRows.map(r => ({
                 shopName: 'SHRI RAM VASTRALAYA', itemName: r.name, code: r.code,
-                mrp: r.mrp, disc: r.disc, desc: 'NEW ARRIVAL', qrQty: r.qrQty,
+                mrp: r.mrp, disc: r.disc, desc: r.desc || 'FREE SIZE', qrQty: r.qrQty,
                 labelSize: r.labelSize,
                 printerMethod: document.getElementById('autoPrinterMethod').value,
                 customW: parseFloat(document.getElementById('autoCustomW').value) || 50,
@@ -815,7 +848,7 @@
             if (!r) return;
             openPrintPreviewForJobs([{
                 shopName: 'SHRI RAM VASTRALAYA', itemName: r.name, code: r.code,
-                mrp: r.mrp, disc: r.disc, desc: 'NEW ARRIVAL', qrQty: Math.max(1, r.qrQty || 1),
+                mrp: r.mrp, disc: r.disc, desc: r.desc || 'FREE SIZE', qrQty: Math.max(1, r.qrQty || 1),
                 labelSize: r.labelSize,
                 printerMethod: document.getElementById('autoPrinterMethod').value,
                 customW: parseFloat(document.getElementById('autoCustomW').value) || 50,
@@ -828,7 +861,7 @@
             const m = document.getElementById('manPrinterMethod').value;
             const sz = document.getElementById('manLabelSize');
             if (m === 'thermal_receipt') sz.value = 'receipt_80';
-            else if (sz.value === 'receipt_80') sz.value = 'tsc_50x25_2up';
+            else if (sz.value === 'receipt_80') sz.value = 'taffeta_50x75_fold';
             onManSizeChange();
         }
 
@@ -840,6 +873,9 @@
         function autoGenManualCode() {
             const n = document.getElementById('mItemName').value;
             document.getElementById('mShortCode').value = n.trim() ? genShortCode(n) : '';
+            if (isLooseTaffetaItem(n) && document.getElementById('manPrinterMethod').value === 'tsc_label') {
+                document.getElementById('manLabelSize').value = 'taffeta_50x75_fold';
+            }
         }
 
         function getManualSingleJob() {
@@ -850,7 +886,7 @@
                 itemName: name.toUpperCase(), code: code,
                 mrp: parseFloat(document.getElementById('mMrp').value) || 0,
                 disc: parseFloat(document.getElementById('mDisc').value) || 0,
-                desc: document.getElementById('mDesc').value.trim(),
+                desc: (document.getElementById('mDesc').value.trim() || 'FREE SIZE').toUpperCase(),
                 qrQty: parseInt(document.getElementById('mPrintQty').value) || 1,
                 labelSize: document.getElementById('manLabelSize').value,
                 printerMethod: document.getElementById('manPrinterMethod').value,
@@ -862,11 +898,11 @@
 
         function saveManualSingleEntry() {
             const rawName = document.getElementById('mItemName').value.trim();
-            if (!rawName) return alert('पहले Item Name डालें (जैसे: BLOUSE PIECE)');
+            if (!rawName) return alert('पहले Item Name डालें (जैसे: BANARASI SILK SAREE)');
             const job = getManualSingleJob();
             const sq = parseInt(document.getElementById('mStockQty').value) || 1;
             const br = parseFloat(document.getElementById('mBuyRate').value) || 0;
-            upsertStockItem({ code: job.code, name: job.itemName, buyRate: br, mrp: job.mrp, disc: job.disc }, sq);
+            upsertStockItem({ code: job.code, name: job.itemName, desc: job.desc, buyRate: br, mrp: job.mrp, disc: job.disc }, sq);
             renderStockTable();
             showToast('✅ ' + job.itemName + ' (+' + sq + ' पीस) सेव हो गया!');
         }
@@ -884,13 +920,14 @@
             const name = document.getElementById('mItemName').value.trim();
             if (!name) return alert('Item Name डालें।');
             const code = (document.getElementById('mShortCode').value.trim() || genShortCode(name)).toUpperCase();
+            const desc = (document.getElementById('mDesc').value.trim() || 'FREE SIZE').toUpperCase();
             const qty = parseFloat(document.getElementById('mStockQty').value) || 1;
             const qrQty = parseInt(document.getElementById('mPrintQty').value) || 1;
             const rate = parseFloat(document.getElementById('mBuyRate').value) || 0;
             const mrp = parseFloat(document.getElementById('mMrp').value) || 0;
             const disc = parseFloat(document.getElementById('mDisc').value) || 0;
             const wantQr = document.getElementById('manWantPrintQr').checked;
-            manualList.push({ wantQr, name: name.toUpperCase(), code, qty, qrQty, rate, mrp, disc, total: qty * rate });
+            manualList.push({ wantQr, name: name.toUpperCase(), desc, code, qty, qrQty, rate, mrp, disc, total: qty * rate });
             renderManualBill();
             document.getElementById('mItemName').value = '';
             document.getElementById('mShortCode').value = '';
@@ -904,7 +941,7 @@
                 sub += it.total;
                 tb.innerHTML += `<tr>
                     <td><input type="checkbox" ${it.wantQr ? 'checked' : ''} onchange="manualList[${i}].wantQr=this.checked" style="width:18px;height:18px;"></td>
-                    <td>${it.name}<br><small>${it.code}</small></td>
+                    <td>${it.name}<br><small>${it.code} | ${it.desc}</small></td>
                     <td>${it.qty}</td>
                     <td>${it.rate}</td>
                     <td>${it.total}</td>
@@ -927,7 +964,7 @@
             const sup = document.getElementById('mPurSupplier').value.trim();
             const gTotal = parseFloat(document.getElementById('mGrandTotal').innerText) || 0;
             if (updateLed && !sup) return alert('Supplier Name डालें या Ledger टिक हटाएं।');
-            manualList.forEach(it => upsertStockItem({ code: it.code, name: it.name, buyRate: it.rate, mrp: it.mrp, disc: it.disc }, it.qty));
+            manualList.forEach(it => upsertStockItem({ code: it.code, name: it.name, desc: it.desc, buyRate: it.rate, mrp: it.mrp, disc: it.disc }, it.qty));
             if (updateLed && sup) {
                 const db = getInventoryDB();
                 db.entries.push({
@@ -949,7 +986,7 @@
             if (checked.length === 0) return alert('किसी भी आइटम में Want QR टिक नहीं है।');
             const jobs = checked.map(it => ({
                 shopName: document.getElementById('mShopName').value.trim() || 'SHRI RAM VASTRALAYA',
-                itemName: it.name, code: it.code, mrp: it.mrp, disc: it.disc, desc: 'NEW ARRIVAL',
+                itemName: it.name, code: it.code, mrp: it.mrp, disc: it.disc, desc: it.desc || 'FREE SIZE',
                 qrQty: it.qrQty || it.qty || 1,
                 labelSize: document.getElementById('manLabelSize').value,
                 printerMethod: document.getElementById('manPrinterMethod').value,
@@ -975,7 +1012,7 @@
                 if (q && !st.name.toUpperCase().includes(q) && !(st.code || '').toUpperCase().includes(q)) return;
                 tb.innerHTML += `<tr>
                     <td><b>${st.code || '-'}</b></td>
-                    <td style="text-align:left;"><b>${st.name}</b></td>
+                    <td style="text-align:left;"><b>${st.name}</b><br><small>${st.desc || ''}</small></td>
                     <td>${buy}</td><td>${st.mrp || 0}</td><td>${st.disc || 0}%</td>
                     <td style="font-size:15px; font-weight:900;">${qty}</td>
                     <td>
@@ -1002,10 +1039,11 @@
             const db = getInventoryDB();
             const st = db.stock[idx];
             if (!st) return;
+            const autoTag = isLooseTaffetaItem(st.name) ? 'taffeta_50x75_fold' : document.getElementById('autoDefaultSize').value;
             openPrintPreviewForJobs([{
                 shopName: 'SHRI RAM VASTRALAYA', itemName: st.name, code: st.code,
-                mrp: st.mrp || 0, disc: st.disc || 0, desc: 'NEW ARRIVAL', qrQty: 1,
-                labelSize: document.getElementById('autoDefaultSize').value,
+                mrp: st.mrp || 0, disc: st.disc || 0, desc: st.desc || 'FREE SIZE', qrQty: 1,
+                labelSize: autoTag,
                 printerMethod: document.getElementById('autoPrinterMethod').value,
                 customW: 50, customH: 25, customCols: 2
             }]);
@@ -1037,7 +1075,7 @@
 
         async function pullPosSalesFromBridge() {
             try {
-                const resp = await fetch(BRIDGE_URL + '/sync/pending', { method: 'GET' });
+                const resp = await fetch(LOCAL_BRIDGE_URL + '/sync/pending', { method: 'GET' });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const data = await resp.json();
                 const list = Array.isArray(data) ? data : (data.pendingQueue || data.sales || []);
@@ -1111,6 +1149,107 @@
                 base.mode = (cw >= ch * 1.35) ? (ch >= 42 ? 'large_horiz' : 'horiz') : (ch >= 100 ? 'giant' : 'vert');
             }
             return base;
+        }
+
+        // --- STIFF-FINISH NYLON TAFFETA FOLD TAG RENDERER (FRONT + BACK QR WITH CODE BELOW) ---
+        function drawTaffetaFoldTagOnCanvas(ctx, slotW, slotH, d) {
+            const padX = Math.round(slotW * 0.04);
+            const innerW = slotW - padX * 2;
+            const centerX = slotW / 2;
+
+            // Top & Bottom Cut/Staple Clearance Margins (for sewing/stapling on saree/dupatta)
+            const stapleTopH = Math.round(slotH * 0.07);
+            const cutBottomH = Math.round(slotH * 0.05);
+            const usableTop = stapleTopH;
+            const usableBottom = slotH - cutBottomH;
+            const foldY = Math.round((usableTop + usableBottom) / 2);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, slotW, slotH);
+            ctx.textAlign = 'center';
+
+            // Top Staple/Stitch Safe Zone indicator
+            ctx.strokeStyle = '#94a3b8';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padX, stapleTopH);
+            ctx.lineTo(slotW - padX, stapleTopH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // ================= FRONT HALF (TOP): BRAND + STRAIGHT ITEM NAME + MRP + DIS + SIZE =================
+            const frontH = foldY - usableTop;
+            const shopBarH = Math.round(frontH * 0.17);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(padX, usableTop + 2, innerW, shopBarH);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 ' + Math.max(13, Math.round(shopBarH * 0.62)) + 'px Arial, sans-serif';
+            ctx.fillText(d.shopName, centerX, usableTop + 2 + Math.round(shopBarH * 0.76), innerW - 8);
+
+            // Straight Item Name (Upright)
+            const itemY = usableTop + shopBarH + Math.round(frontH * 0.21);
+            ctx.fillStyle = '#000000';
+            ctx.font = '900 ' + Math.max(16, Math.round(frontH * 0.135)) + 'px Arial, sans-serif';
+            ctx.fillText(d.itemName, centerX, itemY, innerW - 6);
+
+            // Bold MRP Box
+            const mrpBoxY = itemY + Math.round(frontH * 0.06);
+            const mrpBoxH = Math.round(frontH * 0.27);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(padX, mrpBoxY, innerW, mrpBoxH);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 ' + Math.round(mrpBoxH * 0.78) + 'px Impact, Arial Black, sans-serif';
+            ctx.fillText('₹ ' + d.mrp, centerX, mrpBoxY + Math.round(mrpBoxH * 0.82), innerW - 10);
+
+            // "DIS" (instead of Discount) + Size/Description Row
+            const disY = mrpBoxY + mrpBoxH + Math.round(frontH * 0.13);
+            ctx.fillStyle = '#000000';
+            const disLabel = d.disc > 0 ? ('DIS: ' + d.disc + '% OFF') : 'FIXED RATE';
+            ctx.font = '900 ' + Math.max(15, Math.round(frontH * 0.115)) + 'px Arial, sans-serif';
+            ctx.fillText(disLabel, centerX, disY, innerW - 6);
+
+            const sizeY = disY + Math.round(frontH * 0.12);
+            ctx.font = 'bold ' + Math.max(13, Math.round(frontH * 0.095)) + 'px Arial, sans-serif';
+            ctx.fillText('SIZE: ' + (d.desc || 'FREE SIZE'), centerX, sizeY, innerW - 6);
+
+            // ================= CENTER FOLD CREASE LINE =================
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 5]);
+            ctx.beginPath();
+            ctx.moveTo(0, foldY);
+            ctx.lineTo(slotW, foldY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold ' + Math.max(10, Math.round(slotH * 0.02)) + 'px Arial, sans-serif';
+            ctx.fillText('✂ FOLD HERE ✂', centerX, foldY - 3);
+
+            // ================= BACK HALF (BOTTOM): LARGE QR CODE + CODE BELOW QR =================
+            const backH = usableBottom - foldY;
+            const qrMaxSize = Math.min(Math.round(innerW * 0.68), Math.round(backH * 0.66));
+            const qrY = foldY + Math.round((backH - qrMaxSize) * 0.34);
+
+            if (d.qrCanvas) {
+                ctx.drawImage(d.qrCanvas, centerX - qrMaxSize / 2, qrY, qrMaxSize, qrMaxSize);
+            }
+
+            // Item Code directly below QR Code
+            const codeY = qrY + qrMaxSize + Math.max(18, Math.round(backH * 0.12));
+            ctx.fillStyle = '#000000';
+            ctx.font = '900 ' + Math.max(15, Math.round(backH * 0.105)) + 'px Arial, sans-serif';
+            ctx.fillText(d.codeBody, centerX, codeY, innerW - 6);
+
+            // Bottom Cut Gap Line
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, usableBottom);
+            ctx.lineTo(slotW, usableBottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
         }
 
         function drawSingleSlotOnCanvas(ctx, x0, y0, slotW, slotH, d) {
@@ -1204,17 +1343,34 @@
                 if (cfg.mode === 'receipt') return;
                 const qty = Math.max(1, parseInt(job.qrQty) || 1);
                 const codeBody = job.code + '-' + job.mrp + '-' + job.disc;
-                const qrCanvas = createQrCanvas('SRV:' + codeBody, 240);
-                const discText = job.disc > 0 ? ('LESS ' + job.disc + '% OFF') : 'FIXED RATE';
-                const shortDisc = job.disc > 0 ? ('DISC: ' + job.disc + '% OFF') : 'FIXED RATE';
-                const d = { shopName: job.shopName, itemName: job.itemName, mrp: job.mrp, disc: job.disc, codeBody, qrCanvas, discText, shortDisc };
+                const qrCanvas = createQrCanvas('SRV:' + codeBody, 260);
+                const discText = job.disc > 0 ? ('DIS: ' + job.disc + '% OFF') : 'FIXED RATE';
+                const shortDisc = job.disc > 0 ? ('DIS: ' + job.disc + '% OFF') : 'FIXED RATE';
+                const d = { shopName: job.shopName, itemName: job.itemName, desc: job.desc, mrp: job.mrp, disc: job.disc, codeBody, qrCanvas, discText, shortDisc };
 
                 const pageWpx = Math.round(cfg.pageW * 8);
                 const pageHpx = Math.round(cfg.pageH * 8);
                 const slotWpx = Math.round(cfg.w * 8);
                 const gapWpx = Math.round((cfg.gap || 3.0) * 8);
 
-                if (cfg.cols === 2) {
+                if (cfg.mode === 'taffeta_fold') {
+                    const c = document.createElement('canvas');
+                    c.width = pageWpx; c.height = pageHpx;
+                    const ctx = c.getContext('2d');
+                    drawTaffetaFoldTagOnCanvas(ctx, pageWpx, pageHpx, d);
+                    batches.push({
+                        itemName: job.itemName + ' (Taffeta Fold)',
+                        codeBody: codeBody,
+                        mrp: job.mrp,
+                        disc: job.disc,
+                        labelCount: qty,
+                        image: c.toDataURL('image/png'),
+                        widthMm: cfg.pageW,
+                        heightMm: cfg.pageH,
+                        gapMm: cfg.gap || 3.0,
+                        copies: qty
+                    });
+                } else if (cfg.cols === 2) {
                     const fullPairs = Math.floor(qty / 2);
                     const hasOdd = (qty % 2) === 1;
                     if (fullPairs > 0) {
@@ -1309,7 +1465,7 @@
                     card.className = 'preview-item-card';
                     card.innerHTML = `
                         <div class="preview-item-hdr">
-                            <span>${idx + 1}/${renderedCanvasBatches.length}. ${b.itemName} (₹${b.mrp} | ${b.disc}% OFF)</span>
+                            <span>${idx + 1}/${renderedCanvasBatches.length}. ${b.itemName} (₹${b.mrp} | DIS: ${b.disc}%)</span>
                             <span class="qty-pill">${b.labelCount} QR</span>
                         </div>
                         <img class="preview-canvas-img" src="${b.image}" alt="${b.itemName}">
@@ -1322,7 +1478,7 @@
                     totalStickers += qty;
                     const codeBody = job.code + '-' + job.mrp + '-' + job.disc;
                     const qrUrl = createQrDataUrl('SRV:' + codeBody);
-                    const discText = job.disc > 0 ? ('LESS ' + job.disc + '% OFF') : 'FIXED RATE (0% DISC)';
+                    const discText = job.disc > 0 ? ('DIS: ' + job.disc + '% OFF') : 'FIXED RATE (0% DIS)';
 
                     const sampleHtml = `
                         <div class="sticker">
@@ -1333,7 +1489,7 @@
                             <div class="staple-fold-zone"><div class="fold-line"></div></div>
                             <div class="backup-section">
                                 <div class="backup-item">${job.itemName}</div>
-                                <div class="backup-rate-disc">${job.mrp} | DISC: ${job.disc}%</div>
+                                <div class="backup-rate-disc">₹${job.mrp} | DIS: ${job.disc}%</div>
                                 ${job.desc ? '<div class="backup-desc">' + job.desc + '</div>' : ''}
                             </div>
                             <div class="cut-line"></div>
@@ -1358,7 +1514,7 @@
                 });
             }
 
-            const methodLabel = isTsc ? 'TSC Label Printer (Direct TSPL)' : '80mm Thermal Receipt';
+            const methodLabel = isTsc ? 'TSC / Taffeta Printer' : '80mm Thermal Receipt';
             document.getElementById('previewBadge').innerText = methodLabel + ' | साइज: ' + firstCfg.title + ' | कुल QR: ' + totalStickers;
 
             const prog = document.getElementById('printProgressBanner');
@@ -1370,6 +1526,46 @@
         }
 
         function closePreview() { document.getElementById('previewModal').style.display = 'none'; }
+
+        async function sendBatchToBridge(payload) {
+            const routeMode = document.getElementById('printRouteMode').value;
+
+            if (routeMode === 'local' || routeMode === 'auto') {
+                try {
+                    const ctrl = new AbortController();
+                    setTimeout(() => ctrl.abort(), 1800);
+                    const resp = await fetch(LOCAL_BRIDGE_URL + '/print/label', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: ctrl.signal
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && (data.result === 'OK' || data.status === 'OK')) {
+                        return { via: 'Local Wi-Fi/USB' };
+                    }
+                } catch (e) {
+                    if (routeMode === 'local') throw new Error('Local Bridge बंद है (' + e.message + ')');
+                }
+            }
+
+            // Cloud Bridge Fallback / Direct Cloud Mode
+            const cResp = await fetch(CLOUD_BRIDGE_URL + '/push', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-SRV-KEY': SRV_API_KEY
+                },
+                body: JSON.stringify(Object.assign({}, payload, {
+                    jobId: 'LBL_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
+                }))
+            });
+            const cData = await cResp.json();
+            if (!cResp.ok || (cData.result !== 'QUEUED' && cData.status !== 'OK')) {
+                throw new Error(cData.error || 'Cloud Bridge Error');
+            }
+            return { via: '☁️ Cloud Bridge (SRV_QUEUE)' };
+        }
 
         async function executePrintPipeline() {
             const firstCfg = currentPrintJobs.length > 0 ? resolvePresetForJob(currentPrintJobs[0]) : null;
@@ -1385,39 +1581,36 @@
             prog.style.display = 'block';
             prog.style.background = '#fef3c7';
             prog.style.color = '#92400e';
-            prog.innerText = 'SRV Print Bridge (TSC TE244) से जुड़ रहा है...';
+            prog.innerText = 'प्रिंट ब्रिज से जुड़ रहा है...';
 
             try {
+                let lastRoute = '';
                 for (let i = 0; i < renderedCanvasBatches.length; i++) {
                     const b = renderedCanvasBatches[i];
                     prog.innerText = `लेबल बैच ${i + 1}/${renderedCanvasBatches.length} (${b.itemName}) भेजा जा रहा है...`;
-                    const resp = await fetch(BRIDGE_URL + '/print/label', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            printer: 'label',
-                            image: b.image,
-                            widthMm: b.widthMm,
-                            heightMm: b.heightMm,
-                            gapMm: b.gapMm,
-                            density: 11,
-                            threshold: 170,
-                            copies: b.copies
-                        })
+                    const res = await sendBatchToBridge({
+                        printer: 'label',
+                        image: b.image,
+                        widthMm: b.widthMm,
+                        heightMm: b.heightMm,
+                        gapMm: b.gapMm,
+                        density: 12,
+                        threshold: 170,
+                        copies: b.copies
                     });
-                    const data = await resp.json();
-                    if (!resp.ok || data.result !== 'OK') {
-                        throw new Error(data.result || 'TSC Printer Error');
+                    lastRoute = res.via;
+                    if (i < renderedCanvasBatches.length - 1) {
+                        await new Promise(r => setTimeout(r, 1200));
                     }
                 }
                 prog.style.background = '#dcfce7';
                 prog.style.color = '#166534';
-                prog.innerText = '✅ सभी लेबल TSC TE244 पर सफलतापूर्वक प्रिंट हो गए!';
-                setTimeout(() => closePreview(), 900);
+                prog.innerText = '✅ सभी लेबल/टैफ़ेटा टैग ' + lastRoute + ' से सफलतापूर्वक भेज दिए गए!';
+                setTimeout(() => closePreview(), 1100);
             } catch (err) {
                 prog.style.background = '#fee2e2';
                 prog.style.color = '#991b1b';
-                prog.innerText = '❌ प्रिंट नहीं हुआ (' + err.message + ')। SRV Print Bridge खोलें और दोबारा PRINT NOW दबाएं।';
+                prog.innerText = '❌ प्रिंट नहीं हुआ (' + err.message + ')। इंटरनेट या SRV Print Bridge जांचें।';
                 btn.disabled = false;
                 btn.innerText = '🔄 RETRY PRINT';
             }
