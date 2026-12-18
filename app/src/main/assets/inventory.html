@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SRV Inventory & Universal QR Manager v1.6</title>
+    <title>SRV Inventory & Universal QR Manager v1.7</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style id="dynamicPageStyle"></style>
     <style>
@@ -102,7 +102,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <div class="app-header">
-        <h2>SRV Inventory & QR v1.6</h2>
+        <h2>SRV Inventory & QR v1.7</h2>
         <div class="hdr-right">
             <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Checking...</span>
             <button class="hdr-gear-btn" onclick="openAdminSettings()" title="Admin Network Settings">⚙️</button>
@@ -391,7 +391,7 @@
 
     <div id="previewModal">
         <div class="modal-content">
-            <div style="color:#fff; font-weight:bold; font-size:17px; margin-bottom:6px;">Live Label / Taffeta Preview (नीचे स्क्रॉल करें)</div>
+            <div style="color:#fff; font-weight:bold; font-size:17px; margin-bottom:6px;">Live Label / Taffeta / Receipt QR Preview</div>
             <div id="previewBadge" class="preview-badge"></div>
             <div id="modalBody" class="preview-stage"></div>
             <div id="printProgressBanner"></div>
@@ -1445,6 +1445,121 @@
             }
         }
 
+        // --- NEW v1.7: 80mm THERMAL RECEIPT QR STICKER CANVAS (576px WIDE) ---
+        function buildReceiptCanvasBatches(jobs) {
+            const batches = [];
+            const W = 576; // 80mm @ 203dpi
+            const pad = 16;
+            const innerW = W - pad * 2;
+            const centerX = W / 2;
+
+            jobs.forEach(job => {
+                const qty = Math.max(1, parseInt(job.qrQty) || 1);
+                const codeBody = job.code + '-' + job.mrp + '-' + job.disc;
+                const qrCanvas = createQrCanvas('SRV:' + codeBody, 300);
+                const discText = job.disc > 0 ? ('DIS: ' + job.disc + '% OFF') : 'FIXED RATE (0% DIS)';
+
+                const H = 820;
+                const c = document.createElement('canvas');
+                c.width = W;
+                c.height = H;
+                const ctx = c.getContext('2d');
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+                ctx.textAlign = 'center';
+
+                // 1. Price Container (Black box)
+                let y = 14;
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(pad, y, innerW, 118);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '900 84px Impact, Arial Black, sans-serif';
+                ctx.fillText('₹ ' + job.mrp, centerX, y + 92, innerW - 20);
+                y += 126;
+
+                // 2. Discount Strip
+                ctx.fillStyle = '#EEEEEE';
+                ctx.fillRect(pad, y, innerW, 44);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(pad, y + 44);
+                ctx.lineTo(W - pad, y + 44);
+                ctx.stroke();
+                ctx.fillStyle = '#000000';
+                ctx.font = '900 26px Arial, sans-serif';
+                ctx.fillText(discText, centerX, y + 32, innerW - 16);
+                y += 60;
+
+                // 3. Large QR Code
+                const qrSize = 270;
+                if (qrCanvas) {
+                    ctx.drawImage(qrCanvas, centerX - qrSize / 2, y, qrSize, qrSize);
+                }
+                y += qrSize + 30;
+
+                // 4. Code Text
+                ctx.fillStyle = '#000000';
+                ctx.font = '900 24px monospace';
+                ctx.fillText(codeBody, centerX, y, innerW - 16);
+                y += 22;
+
+                // 5. Shop Name Bar
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(pad, y, innerW, 56);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '900 28px Arial, sans-serif';
+                ctx.fillText(job.shopName, centerX, y + 39, innerW - 16);
+                y += 88;
+
+                // 6. Staple Fold Line
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([12, 8]);
+                ctx.beginPath();
+                ctx.moveTo(pad, y);
+                ctx.lineTo(W - pad, y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                y += 30;
+
+                // 7. Backup Section Box
+                const boxH = 128;
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(pad, y, innerW, boxH);
+                ctx.fillStyle = '#000000';
+                ctx.font = '900 28px Arial, sans-serif';
+                ctx.fillText(job.itemName, centerX, y + 36, innerW - 20);
+                ctx.beginPath();
+                ctx.lineWidth = 2;
+                ctx.moveTo(pad + 10, y + 48);
+                ctx.lineTo(W - pad - 10, y + 48);
+                ctx.stroke();
+                ctx.font = '900 30px Arial, sans-serif';
+                ctx.fillText('₹' + job.mrp + ' | DIS: ' + job.disc + '%', centerX, y + 84, innerW - 20);
+                if (job.desc) {
+                    ctx.font = 'bold 20px Arial, sans-serif';
+                    ctx.fillText(job.desc, centerX, y + 114, innerW - 20);
+                }
+
+                batches.push({
+                    isReceipt: true,
+                    itemName: job.itemName + ' (80mm Receipt QR)',
+                    codeBody: codeBody,
+                    mrp: job.mrp,
+                    disc: job.disc,
+                    labelCount: qty,
+                    image: c.toDataURL('image/png'),
+                    widthPx: W,
+                    copies: qty
+                });
+            });
+
+            return batches;
+        }
+
         function buildTscCanvasBatches(jobs) {
             const batches = [];
             jobs.forEach(job => {
@@ -1468,6 +1583,7 @@
                     const ctx = c.getContext('2d');
                     drawTaffetaFoldTagOnCanvas(ctx, pageWpx, pageHpx, d);
                     batches.push({
+                        isReceipt: false,
                         itemName: job.itemName + ' (Taffeta Fold)',
                         codeBody: codeBody,
                         mrp: job.mrp,
@@ -1491,6 +1607,7 @@
                         drawSingleSlotOnCanvas(ctx, 0, 0, slotWpx, pageHpx, d);
                         drawSingleSlotOnCanvas(ctx, slotWpx + gapWpx, 0, slotWpx, pageHpx, d);
                         batches.push({
+                            isReceipt: false,
                             itemName: job.itemName,
                             codeBody: codeBody,
                             mrp: job.mrp,
@@ -1511,6 +1628,7 @@
                         ctx.fillRect(0, 0, pageWpx, pageHpx);
                         drawSingleSlotOnCanvas(ctx, 0, 0, slotWpx, pageHpx, d);
                         batches.push({
+                            isReceipt: false,
                             itemName: job.itemName,
                             codeBody: codeBody,
                             mrp: job.mrp,
@@ -1531,6 +1649,7 @@
                     ctx.fillRect(0, 0, pageWpx, pageHpx);
                     drawSingleSlotOnCanvas(ctx, 0, 0, pageWpx, pageHpx, d);
                     batches.push({
+                        isReceipt: false,
                         itemName: job.itemName,
                         codeBody: codeBody,
                         mrp: job.mrp,
@@ -1550,7 +1669,6 @@
         function openPrintPreviewForJobs(jobs) {
             if (!jobs || jobs.length === 0) return alert('प्रिंट करने के लिए कोई लेबल नहीं है।');
             currentPrintJobs = jobs;
-            renderedCanvasBatches = buildTscCanvasBatches(jobs);
 
             const area = document.getElementById('printable-area');
             const modalBody = document.getElementById('modalBody');
@@ -1560,14 +1678,18 @@
 
             let totalStickers = 0;
             const firstCfg = resolvePresetForJob(jobs[0]);
+            const isReceiptMode = (firstCfg.mode === 'receipt');
+
             const styleEl = document.getElementById('dynamicPageStyle');
-            styleEl.textContent = (firstCfg.mode === 'receipt')
+            styleEl.textContent = isReceiptMode
                 ? '@page { size: 80mm auto; margin: 0; }'
                 : '@page { size: ' + firstCfg.pageW + 'mm ' + firstCfg.pageH + 'mm; margin: 0; }';
 
-            const isTsc = firstCfg.mode !== 'receipt';
+            renderedCanvasBatches = isReceiptMode
+                ? buildReceiptCanvasBatches(jobs)
+                : buildTscCanvasBatches(jobs);
 
-            if (isTsc && renderedCanvasBatches.length > 0) {
+            if (renderedCanvasBatches.length > 0) {
                 renderedCanvasBatches.forEach((b, idx) => {
                     totalStickers += b.labelCount;
                     const card = document.createElement('div');
@@ -1581,14 +1703,15 @@
                     `;
                     modalBody.appendChild(card);
                 });
-            } else {
-                jobs.forEach((job, idx) => {
+            }
+
+            // Fallback HTML area for Android System Print if ever needed
+            if (isReceiptMode) {
+                jobs.forEach((job) => {
                     const qty = Math.max(1, parseInt(job.qrQty) || 1);
-                    totalStickers += qty;
                     const codeBody = job.code + '-' + job.mrp + '-' + job.disc;
                     const qrUrl = createQrDataUrl('SRV:' + codeBody);
                     const discText = job.disc > 0 ? ('DIS: ' + job.disc + '% OFF') : 'FIXED RATE (0% DIS)';
-
                     const sampleHtml = `
                         <div class="sticker">
                             <div class="price-container"><span class="rs-symbol"></span><span class="price-box">${job.mrp}</span></div>
@@ -1604,17 +1727,6 @@
                             <div class="cut-line"></div>
                         </div>
                     `;
-                    const card = document.createElement('div');
-                    card.className = 'preview-item-card';
-                    card.innerHTML = `
-                        <div class="preview-item-hdr">
-                            <span>${idx + 1}/${jobs.length}. ${job.itemName}</span>
-                            <span class="qty-pill">${qty} QR</span>
-                        </div>
-                        ${sampleHtml}
-                    `;
-                    modalBody.appendChild(card);
-
                     for (let i = 0; i < qty; i++) {
                         const div = document.createElement('div');
                         div.innerHTML = sampleHtml;
@@ -1623,7 +1735,7 @@
                 });
             }
 
-            const methodLabel = isTsc ? 'TSC / Taffeta Printer' : '80mm Thermal Receipt';
+            const methodLabel = isReceiptMode ? '80mm Thermal Receipt (Print Bridge)' : 'TSC / Taffeta Printer';
             document.getElementById('previewBadge').innerText = methodLabel + ' | साइज: ' + firstCfg.title + ' | कुल QR: ' + totalStickers;
 
             const prog = document.getElementById('printProgressBanner');
@@ -1636,11 +1748,12 @@
 
         function closePreview() { document.getElementById('previewModal').style.display = 'none'; }
 
-        async function sendBatchToBridge(payload, progEl) {
+        async function sendBatchToBridge(payload, progEl, endpointPath) {
             const routeMode = document.getElementById('printRouteMode').value;
             const cfg = getBridgeConfig();
             const localUrls = getLocalIpList();
             const bodyStr = JSON.stringify(payload);
+            const path = endpointPath || '/print/label';
 
             if (routeMode === 'local' || routeMode === 'auto') {
                 for (let i = 0; i < localUrls.length; i++) {
@@ -1650,7 +1763,7 @@
                     try {
                         const ctrl = new AbortController();
                         const tmr = setTimeout(() => ctrl.abort(), LOCAL_TIMEOUT_MS);
-                        const resp = await fetch(baseUrl + '/print/label', {
+                        const resp = await fetch(baseUrl + path, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: bodyStr,
@@ -1678,7 +1791,7 @@
                     'X-SRV-KEY': cfg.apiKey
                 },
                 body: JSON.stringify(Object.assign({}, payload, {
-                    jobId: 'LBL_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
+                    jobId: (payload.printer === 'receipt' ? 'QR_RCP_' : 'LBL_') + Date.now() + '_' + Math.floor(Math.random() * 1000)
                 }))
             });
             const cData = await cResp.json();
@@ -1689,8 +1802,7 @@
         }
 
         async function executePrintPipeline() {
-            const firstCfg = currentPrintJobs.length > 0 ? resolvePresetForJob(currentPrintJobs[0]) : null;
-            if (!firstCfg || firstCfg.mode === 'receipt' || renderedCanvasBatches.length === 0) {
+            if (!renderedCanvasBatches || renderedCanvasBatches.length === 0) {
                 fallbackSystemPrint();
                 return;
             }
@@ -1708,25 +1820,45 @@
                 let lastRoute = '';
                 for (let i = 0; i < renderedCanvasBatches.length; i++) {
                     const b = renderedCanvasBatches[i];
-                    prog.innerText = `लेबल बैच ${i + 1}/${renderedCanvasBatches.length} (${b.itemName}) भेजा जा रहा है...`;
-                    const res = await sendBatchToBridge({
-                        printer: 'label',
-                        image: b.image,
-                        widthMm: b.widthMm,
-                        heightMm: b.heightMm,
-                        gapMm: b.gapMm,
-                        density: 12,
-                        threshold: 170,
-                        copies: b.copies
-                    }, prog);
-                    lastRoute = res.via;
-                    if (i < renderedCanvasBatches.length - 1) {
-                        await new Promise(r => setTimeout(r, 1200));
+
+                    if (b.isReceipt) {
+                        const qty = Math.max(1, parseInt(b.copies) || 1);
+                        for (let c = 0; c < qty; c++) {
+                            prog.innerText = `80mm QR स्टिकर ${c + 1}/${qty} (${b.itemName}) भेजा जा रहा है...`;
+                            const res = await sendBatchToBridge({
+                                printer: 'receipt',
+                                image: b.image,
+                                widthPx: b.widthPx || 576,
+                                threshold: 165,
+                                cut: true,
+                                extraFeedMm: 18
+                            }, prog, '/print/receipt');
+                            lastRoute = res.via;
+                            if (c < qty - 1) {
+                                await new Promise(r => setTimeout(r, 900));
+                            }
+                        }
+                    } else {
+                        prog.innerText = `लेबल बैच ${i + 1}/${renderedCanvasBatches.length} (${b.itemName}) भेजा जा रहा है...`;
+                        const res = await sendBatchToBridge({
+                            printer: 'label',
+                            image: b.image,
+                            widthMm: b.widthMm,
+                            heightMm: b.heightMm,
+                            gapMm: b.gapMm,
+                            density: 12,
+                            threshold: 170,
+                            copies: b.copies
+                        }, prog, '/print/label');
+                        lastRoute = res.via;
+                        if (i < renderedCanvasBatches.length - 1) {
+                            await new Promise(r => setTimeout(r, 1200));
+                        }
                     }
                 }
                 prog.style.background = '#dcfce7';
                 prog.style.color = '#166534';
-                prog.innerText = '✅ सभी लेबल/टैफ़ेटा टैग ' + lastRoute + ' से सफलतापूर्वक भेज दिए गए!';
+                prog.innerText = '✅ सभी QR/टैफ़ेटा टैग ' + lastRoute + ' से सफलतापूर्वक भेज दिए गए!';
                 setTimeout(() => closePreview(), 1100);
             } catch (err) {
                 prog.style.background = '#fee2e2';
