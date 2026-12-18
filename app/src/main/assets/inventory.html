@@ -3,17 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SRV Inventory & Universal QR Manager v1.5</title>
+    <title>SRV Inventory & Universal QR Manager v1.6</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style id="dynamicPageStyle"></style>
     <style>
         * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #1e272e; margin: 0; padding: 0 0 70px 0; color: #222; }
-        .app-header { background: #0f172a; color: #fff; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #f59e0b; position: sticky; top: 0; z-index: 200; }
-        .app-header h2 { margin: 0; font-size: 16px; }
-        .bridge-pill { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #dc2626; color: #fff; cursor: pointer; }
+        .app-header { background: #0f172a; color: #fff; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 3px solid #f59e0b; position: sticky; top: 0; z-index: 200; }
+        .app-header h2 { margin: 0; font-size: 15px; }
+        .hdr-right { display: flex; align-items: center; gap: 6px; }
+        .bridge-pill { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; background: #dc2626; color: #fff; cursor: pointer; white-space: nowrap; }
         .bridge-pill.ok { background: #16a34a; }
         .bridge-pill.cloud { background: #2563eb; }
+        .hdr-gear-btn { background: #334155; color: #fde68a; border: 1.5px solid #f59e0b; border-radius: 6px; padding: 4px 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
         .nav-tabs { display: flex; background: #334155; position: sticky; top: 44px; z-index: 190; }
         .nav-tab { flex: 1; padding: 11px 4px; border: none; background: transparent; color: #cbd5e1; font-weight: bold; font-size: 13px; cursor: pointer; border-bottom: 3px solid transparent; }
         .nav-tab.active { color: #fff; background: #1e293b; border-bottom-color: #f59e0b; }
@@ -52,6 +54,11 @@
         .toast-banner { display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #15803d; color: #fff; padding: 12px 18px; border-radius: 8px; font-weight: bold; font-size: 14px; z-index: 2500; box-shadow: 0 4px 15px rgba(0,0,0,0.4); text-align: center; max-width: 92%; }
         .qr-chk-box { background: #fef9c3; border: 2px solid #ca8a04; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
 
+        /* --- ADMIN SETTINGS MODAL --- */
+        #settingsModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.88); z-index: 3000; align-items: center; justify-content: center; padding: 12px; }
+        .settings-card { background: #fff; width: 100%; max-width: 440px; border-radius: 10px; padding: 16px; border: 2.5px solid #f59e0b; box-shadow: 0 12px 30px rgba(0,0,0,0.5); max-height: 92vh; overflow-y: auto; }
+        .settings-hint { font-size: 11px; color: #64748b; margin-top: 2px; line-height: 1.35; }
+
         /* --- CLEAR SCROLLABLE PREVIEW MODAL --- */
         #previewModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 1000; overflow-y: auto; padding: 8px; }
         .modal-content { background: #1e293b; margin: 4px auto; padding: 12px; width: 100%; max-width: 560px; border-radius: 10px; text-align: center; border: 2px solid #fff; }
@@ -82,7 +89,7 @@
         .backup-desc { font-size: 11px; font-weight: bold; color: #000; margin-top: 2px; }
         .cut-line { border-top: 2px dotted #000; margin-top: 6px; }
         @media print {
-            .app-header, .nav-tabs, .tab-page, #previewModal, .toast-banner { display: none !important; }
+            .app-header, .nav-tabs, .tab-page, #previewModal, #settingsModal, .toast-banner { display: none !important; }
             body, html { background: white; margin: 0; padding: 0; }
             #printable-area { display: block !important; margin: 0; padding: 0; }
             .sticker { page-break-after: always; page-break-inside: avoid; border-bottom: none; margin: 0 auto; }
@@ -95,8 +102,11 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <div class="app-header">
-        <h2>SRV Inventory & QR v1.5</h2>
-        <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Checking...</span>
+        <h2>SRV Inventory & QR v1.6</h2>
+        <div class="hdr-right">
+            <span id="bridgePill" class="bridge-pill" onclick="checkBridgeHealth()">Checking...</span>
+            <button class="hdr-gear-btn" onclick="openAdminSettings()" title="Admin Network Settings">⚙️</button>
+        </div>
     </div>
 
     <div class="nav-tabs">
@@ -125,9 +135,9 @@
                 <div>
                     <label>प्रिंट भेजने का रास्ता (Route):</label>
                     <select id="printRouteMode">
-                        <option value="auto">Auto (Local पहले, फिर Cloud Bridge)</option>
+                        <option value="auto">Auto (Multi-Local IP पहले, फिर Cloud)</option>
                         <option value="cloud">☁️ Direct Cloud Bridge (कहीं से भी)</option>
-                        <option value="local">📶 Local Wi-Fi / USB Only (127.0.0.1)</option>
+                        <option value="local">📶 Local Wi-Fi / USB Only</option>
                     </select>
                 </div>
                 <div>
@@ -355,6 +365,30 @@
         </div>
     </div>
 
+    <!-- ADMIN NETWORK SETTINGS MODAL -->
+    <div id="settingsModal">
+        <div class="settings-card">
+            <div class="card-title" style="color:#0f172a; border-bottom-color:#f59e0b;">⚙️ Admin Network & Bridge Settings</div>
+            <label>Local Bridge IPs (कॉमा से अलग लिखें — तेज़ Auto-Failover):</label>
+            <input type="text" id="setLocalIps" autocapitalize="none" autocorrect="off" placeholder="192.168.31.216:8765, 10.107.113.89:8765">
+            <div class="settings-hint">हर Local IP पर ~0.35 सेकंड चेक होगा। एक न मिले तो तुरंत अगला IP, और सब फ़ेल हों तभी Cloud Bridge।</div>
+
+            <label>Cloudflare Relay URL:</label>
+            <input type="text" id="setCloudUrl" autocapitalize="none" autocorrect="off">
+
+            <label>Bridge Secret Key (X-SRV-KEY):</label>
+            <input type="text" id="setSecretKey" autocapitalize="none" autocorrect="off">
+
+            <label>नया 4-अंक Admin PIN (बदलना हो तो लिखें):</label>
+            <input type="password" id="setNewPin" maxlength="6" placeholder="खाली छोड़ें तो पुराना PIN रहेगा" inputmode="numeric">
+
+            <div class="row" style="margin-top:12px;">
+                <button class="btn btn-green" onclick="saveAdminSettings()">💾 SAVE SETTINGS</button>
+                <button class="btn btn-red" onclick="closeAdminSettings()">✖ CLOSE</button>
+            </div>
+        </div>
+    </div>
+
     <div id="previewModal">
         <div class="modal-content">
             <div style="color:#fff; font-weight:bold; font-size:17px; margin-bottom:6px;">Live Label / Taffeta Preview (नीचे स्क्रॉल करें)</div>
@@ -375,9 +409,76 @@
     <div id="qr-temp-holder" style="display:none;"></div>
 
     <script>
-        const LOCAL_BRIDGE_URL = 'http://127.0.0.1:8765';
-        const CLOUD_BRIDGE_URL = 'https://srv-bridge.g-mittal44.workers.dev';
-        const SRV_API_KEY = 'SRV_KURAI_2026';
+        // ===== DEFAULT NETWORK CONFIG (SYNCED WITH SRV POS v2.4) =====
+        const DEFAULT_LOCAL_IPS = '192.168.31.216:8765, 10.107.113.89:8765, 127.0.0.1:8765';
+        const DEFAULT_CLOUD_URL = 'https://srv-bridge.g-mittal44.workers.dev';
+        const DEFAULT_API_KEY = 'SRV_KURAI_2026';
+        const DEFAULT_ADMIN_PIN = '1234';
+        const LOCAL_TIMEOUT_MS = 350;
+
+        if (!localStorage.getItem('srvLocalIps')) localStorage.setItem('srvLocalIps', DEFAULT_LOCAL_IPS);
+        if (!localStorage.getItem('srvCloudUrl')) localStorage.setItem('srvCloudUrl', DEFAULT_CLOUD_URL);
+        if (!localStorage.getItem('srvSecretKey')) localStorage.setItem('srvSecretKey', DEFAULT_API_KEY);
+        if (!localStorage.getItem('srvAdminPin')) localStorage.setItem('srvAdminPin', DEFAULT_ADMIN_PIN);
+
+        function getBridgeConfig() {
+            return {
+                localIps: (localStorage.getItem('srvLocalIps') || DEFAULT_LOCAL_IPS).trim(),
+                cloudUrl: (localStorage.getItem('srvCloudUrl') || DEFAULT_CLOUD_URL).trim().replace(/\/+$/, ''),
+                apiKey: (localStorage.getItem('srvSecretKey') || DEFAULT_API_KEY).trim(),
+                pin: (localStorage.getItem('srvAdminPin') || DEFAULT_ADMIN_PIN).trim()
+            };
+        }
+
+        function normalizeBridgeUrl(raw) {
+            let s = (raw || '').trim().replace(/\/+$/, '');
+            if (!s) return '';
+            if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+            if (!/:\d+$/.test(s)) s += ':8765';
+            return s;
+        }
+
+        function getLocalIpList() {
+            return getBridgeConfig().localIps.split(/[\n,;]+/).map(normalizeBridgeUrl).filter(Boolean);
+        }
+
+        function openAdminSettings() {
+            const cfg = getBridgeConfig();
+            const entered = prompt('🔒 Admin Settings खोलने के लिए 4-अंक PIN डालें:\n(Default PIN: 1234)');
+            if (entered === null) return;
+            if (entered.trim() !== cfg.pin) {
+                alert('❌ गलत PIN! Settings नहीं खोली जा सकती।');
+                return;
+            }
+            document.getElementById('setLocalIps').value = cfg.localIps;
+            document.getElementById('setCloudUrl').value = cfg.cloudUrl;
+            document.getElementById('setSecretKey').value = cfg.apiKey;
+            document.getElementById('setNewPin').value = '';
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+
+        function saveAdminSettings() {
+            const ips = document.getElementById('setLocalIps').value.trim() || DEFAULT_LOCAL_IPS;
+            const cloud = document.getElementById('setCloudUrl').value.trim() || DEFAULT_CLOUD_URL;
+            const key = document.getElementById('setSecretKey').value.trim() || DEFAULT_API_KEY;
+            const newPin = document.getElementById('setNewPin').value.trim();
+
+            if (newPin && newPin.length < 4) {
+                alert('नया PIN कम से कम 4 अंकों का होना चाहिए।');
+                return;
+            }
+            localStorage.setItem('srvLocalIps', ips);
+            localStorage.setItem('srvCloudUrl', cloud);
+            localStorage.setItem('srvSecretKey', key);
+            if (newPin) localStorage.setItem('srvAdminPin', newPin);
+            closeAdminSettings();
+            showToast('✅ Network Settings सेव हो गईं!');
+            checkBridgeHealth();
+        }
+
+        function closeAdminSettings() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
 
         let autoRows = [];
         let manualList = [];
@@ -440,6 +541,9 @@
         }
 
         function handleAndroidBack() {
+            if (document.getElementById('settingsModal').style.display === 'flex') {
+                closeAdminSettings(); return true;
+            }
             if (document.getElementById('previewModal').style.display === 'block') {
                 closePreview(); return true;
             }
@@ -449,20 +553,26 @@
         async function checkBridgeHealth() {
             const pill = document.getElementById('bridgePill');
             pill.classList.remove('ok', 'cloud');
+            const localUrls = getLocalIpList();
+            for (let i = 0; i < localUrls.length; i++) {
+                try {
+                    const ctrl = new AbortController();
+                    const tmr = setTimeout(() => ctrl.abort(), LOCAL_TIMEOUT_MS);
+                    const resp = await fetch(localUrls[i] + '/', { method: 'GET', signal: ctrl.signal });
+                    clearTimeout(tmr);
+                    if (resp.ok) {
+                        const shortHost = localUrls[i].replace(/^https?:\/\//i, '');
+                        pill.innerText = 'Local OK (' + shortHost.split(':')[0] + ')';
+                        pill.classList.add('ok');
+                        return 'local';
+                    }
+                } catch (e) {}
+            }
+            const cfg = getBridgeConfig();
             try {
-                const ctrl = new AbortController();
-                setTimeout(() => ctrl.abort(), 1200);
-                const resp = await fetch(LOCAL_BRIDGE_URL + '/', { method: 'GET', signal: ctrl.signal });
-                if (resp.ok) {
-                    pill.innerText = 'Local Bridge OK';
-                    pill.classList.add('ok');
-                    return 'local';
-                }
-            } catch (e) {}
-            try {
-                const cResp = await fetch(CLOUD_BRIDGE_URL + '/', {
+                const cResp = await fetch(cfg.cloudUrl + '/', {
                     method: 'GET',
-                    headers: { 'X-SRV-KEY': SRV_API_KEY }
+                    headers: { 'X-SRV-KEY': cfg.apiKey }
                 });
                 if (cResp.ok) {
                     pill.innerText = '☁️ Cloud Bridge OK';
@@ -1074,16 +1184,25 @@
         }
 
         async function pullPosSalesFromBridge() {
-            try {
-                const resp = await fetch(LOCAL_BRIDGE_URL + '/sync/pending', { method: 'GET' });
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const data = await resp.json();
-                const list = Array.isArray(data) ? data : (data.pendingQueue || data.sales || []);
-                const n = applyPosSalesArray(list);
-                alert('Bridge सिंक पूर्ण! ' + n + ' नए बिलों का स्टॉक घटाया गया।');
-            } catch (e) {
-                alert('Bridge पर नया सिंक डेटा नहीं मिला (' + e.message + ')। आप POS JSON फ़ाइल भी लोड कर सकते हैं।');
+            const localUrls = getLocalIpList();
+            let lastErr = '';
+            for (let i = 0; i < localUrls.length; i++) {
+                try {
+                    const ctrl = new AbortController();
+                    const tmr = setTimeout(() => ctrl.abort(), 800);
+                    const resp = await fetch(localUrls[i] + '/sync/pending', { method: 'GET', signal: ctrl.signal });
+                    clearTimeout(tmr);
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    const data = await resp.json();
+                    const list = Array.isArray(data) ? data : (data.pendingQueue || data.sales || []);
+                    const n = applyPosSalesArray(list);
+                    alert('Bridge सिंक पूर्ण! ' + n + ' नए बिलों का स्टॉक घटाया गया।');
+                    return;
+                } catch (e) {
+                    lastErr = e.message;
+                }
             }
+            alert('Bridge पर नया सिंक डेटा नहीं मिला (' + lastErr + ')। आप POS JSON फ़ाइल भी लोड कर सकते हैं।');
         }
 
         function importPosSyncJsonFile(ev) {
@@ -1157,7 +1276,6 @@
             const innerW = slotW - padX * 2;
             const centerX = slotW / 2;
 
-            // Top & Bottom Cut/Staple Clearance Margins (for sewing/stapling on saree/dupatta)
             const stapleTopH = Math.round(slotH * 0.07);
             const cutBottomH = Math.round(slotH * 0.05);
             const usableTop = stapleTopH;
@@ -1168,7 +1286,6 @@
             ctx.fillRect(0, 0, slotW, slotH);
             ctx.textAlign = 'center';
 
-            // Top Staple/Stitch Safe Zone indicator
             ctx.strokeStyle = '#94a3b8';
             ctx.setLineDash([4, 4]);
             ctx.beginPath();
@@ -1177,7 +1294,6 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // ================= FRONT HALF (TOP): BRAND + STRAIGHT ITEM NAME + MRP + DIS + SIZE =================
             const frontH = foldY - usableTop;
             const shopBarH = Math.round(frontH * 0.17);
             ctx.fillStyle = '#000000';
@@ -1186,13 +1302,11 @@
             ctx.font = '900 ' + Math.max(13, Math.round(shopBarH * 0.62)) + 'px Arial, sans-serif';
             ctx.fillText(d.shopName, centerX, usableTop + 2 + Math.round(shopBarH * 0.76), innerW - 8);
 
-            // Straight Item Name (Upright)
             const itemY = usableTop + shopBarH + Math.round(frontH * 0.21);
             ctx.fillStyle = '#000000';
             ctx.font = '900 ' + Math.max(16, Math.round(frontH * 0.135)) + 'px Arial, sans-serif';
             ctx.fillText(d.itemName, centerX, itemY, innerW - 6);
 
-            // Bold MRP Box
             const mrpBoxY = itemY + Math.round(frontH * 0.06);
             const mrpBoxH = Math.round(frontH * 0.27);
             ctx.fillStyle = '#000000';
@@ -1201,7 +1315,6 @@
             ctx.font = '900 ' + Math.round(mrpBoxH * 0.78) + 'px Impact, Arial Black, sans-serif';
             ctx.fillText('₹ ' + d.mrp, centerX, mrpBoxY + Math.round(mrpBoxH * 0.82), innerW - 10);
 
-            // "DIS" (instead of Discount) + Size/Description Row
             const disY = mrpBoxY + mrpBoxH + Math.round(frontH * 0.13);
             ctx.fillStyle = '#000000';
             const disLabel = d.disc > 0 ? ('DIS: ' + d.disc + '% OFF') : 'FIXED RATE';
@@ -1212,7 +1325,6 @@
             ctx.font = 'bold ' + Math.max(13, Math.round(frontH * 0.095)) + 'px Arial, sans-serif';
             ctx.fillText('SIZE: ' + (d.desc || 'FREE SIZE'), centerX, sizeY, innerW - 6);
 
-            // ================= CENTER FOLD CREASE LINE =================
             ctx.strokeStyle = '#000000';
             ctx.lineWidth = 2;
             ctx.setLineDash([8, 5]);
@@ -1226,7 +1338,6 @@
             ctx.font = 'bold ' + Math.max(10, Math.round(slotH * 0.02)) + 'px Arial, sans-serif';
             ctx.fillText('✂ FOLD HERE ✂', centerX, foldY - 3);
 
-            // ================= BACK HALF (BOTTOM): LARGE QR CODE + CODE BELOW QR =================
             const backH = usableBottom - foldY;
             const qrMaxSize = Math.min(Math.round(innerW * 0.68), Math.round(backH * 0.66));
             const qrY = foldY + Math.round((backH - qrMaxSize) * 0.34);
@@ -1235,13 +1346,11 @@
                 ctx.drawImage(d.qrCanvas, centerX - qrMaxSize / 2, qrY, qrMaxSize, qrMaxSize);
             }
 
-            // Item Code directly below QR Code
             const codeY = qrY + qrMaxSize + Math.max(18, Math.round(backH * 0.12));
             ctx.fillStyle = '#000000';
             ctx.font = '900 ' + Math.max(15, Math.round(backH * 0.105)) + 'px Arial, sans-serif';
             ctx.fillText(d.codeBody, centerX, codeY, innerW - 6);
 
-            // Bottom Cut Gap Line
             ctx.strokeStyle = '#000000';
             ctx.lineWidth = 1.5;
             ctx.setLineDash([3, 4]);
@@ -1527,34 +1636,46 @@
 
         function closePreview() { document.getElementById('previewModal').style.display = 'none'; }
 
-        async function sendBatchToBridge(payload) {
+        async function sendBatchToBridge(payload, progEl) {
             const routeMode = document.getElementById('printRouteMode').value;
+            const cfg = getBridgeConfig();
+            const localUrls = getLocalIpList();
+            const bodyStr = JSON.stringify(payload);
 
             if (routeMode === 'local' || routeMode === 'auto') {
-                try {
-                    const ctrl = new AbortController();
-                    setTimeout(() => ctrl.abort(), 1800);
-                    const resp = await fetch(LOCAL_BRIDGE_URL + '/print/label', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload),
-                        signal: ctrl.signal
-                    });
-                    const data = await resp.json();
-                    if (resp.ok && (data.result === 'OK' || data.status === 'OK')) {
-                        return { via: 'Local Wi-Fi/USB' };
+                for (let i = 0; i < localUrls.length; i++) {
+                    const baseUrl = localUrls[i];
+                    const shortHost = baseUrl.replace(/^https?:\/\//i, '');
+                    if (progEl) progEl.innerText = '⚡ Local IP चेक: ' + shortHost + ' ...';
+                    try {
+                        const ctrl = new AbortController();
+                        const tmr = setTimeout(() => ctrl.abort(), LOCAL_TIMEOUT_MS);
+                        const resp = await fetch(baseUrl + '/print/label', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: bodyStr,
+                            signal: ctrl.signal
+                        });
+                        clearTimeout(tmr);
+                        const data = await resp.json();
+                        if (resp.ok && (data.result === 'OK' || data.status === 'OK')) {
+                            return { via: 'Local ' + shortHost };
+                        }
+                    } catch (e) {
+                        // तेज़ी से अगले Local IP पर जाएं
                     }
-                } catch (e) {
-                    if (routeMode === 'local') throw new Error('Local Bridge बंद है (' + e.message + ')');
+                }
+                if (routeMode === 'local') {
+                    throw new Error('कोई भी Local Bridge IP उपलब्ध नहीं मिला');
                 }
             }
 
-            // Cloud Bridge Fallback / Direct Cloud Mode
-            const cResp = await fetch(CLOUD_BRIDGE_URL + '/push', {
+            if (progEl) progEl.innerText = '☁️ Cloud Bridge से प्रिंट भेजा जा रहा है...';
+            const cResp = await fetch(cfg.cloudUrl + '/push', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-SRV-KEY': SRV_API_KEY
+                    'X-SRV-KEY': cfg.apiKey
                 },
                 body: JSON.stringify(Object.assign({}, payload, {
                     jobId: 'LBL_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
@@ -1597,7 +1718,7 @@
                         density: 12,
                         threshold: 170,
                         copies: b.copies
-                    });
+                    }, prog);
                     lastRoute = res.via;
                     if (i < renderedCanvasBatches.length - 1) {
                         await new Promise(r => setTimeout(r, 1200));
